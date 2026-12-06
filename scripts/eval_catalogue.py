@@ -1,0 +1,88 @@
+"""End-to-end evaluation of the descriptions of the final catalogue.
+
+Each reference segment of the archivists (rare categories excluded) is
+paired with the predicted segment that contains its midpoint; the predicted
+segment's generated description is scored against the reference with the
+same metrics as eval_descriptions.py (chrF, title, language, year, producer).
+This measures descriptions and segmentation together, as a user of the
+catalogue would see them. The same pairing applied to the D0 answers of
+the predicted segments (nn.json) gives the end-to-end baseline.
+
+Usage:
+    python scripts/eval_catalogue.py --labels data/Indexation_selection.csv \
+        --meta outputs/video_meta.csv --out outputs [--configs nn vlm_hybrid]
+Prints aggregate numbers only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import sacrebleu
+
+from nicollier.dataset import load_dataset
+from nicollier.describe import language_mentioned, producer_scores, title_correct, title_found, year_scores
+from nicollier.labels import read_label_table
+from nicollier.prompts import RARE_CATEGORIES
+
+
+def rate(items):
+    items = [x for x in items if x is not None]
+    return float(np.mean(items)) if items else np.nan
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--labels", required=True)
+    parser.add_argument("--meta", required=True)
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--configs", nargs="+", default=["nn", "vlm_fields_producer", "vlm_hybrid"])
+    args = parser.parse_args()
+    videos = load_dataset(args.labels, args.meta)
+    index = read_label_table(args.labels).set_index("row")
+    pred = pd.read_pickle(args.out / "cache" / "pred_segments.pkl")
+    pairs = []  # (reference row, predicted key)
+    for f, v in videos.items():
+        p = pred[pred["file_id"] == f].sort_values("start")
+        starts, keys = p["start"].to_numpy(), p["key"].to_numpy()
+        for seg in v.spans.itertuples():
+            if seg.category in RARE_CATEGORIES:
+                continue
+            i = int(np.searchsorted(starts, (seg.start + seg.end) / 2, side="right")) - 1
+            pairs.append((int(seg.row), keys[max(i, 0)]))
+    ref_en = [str(index.loc[r, "desc_en"]) for r, _ in pairs]
+    ref_fr = [str(index.loc[r, "desc_fr"]) for r, _ in pairs]
+    rows = []
+    for config in args.configs:
+        path = args.out / "describe_pred" / f"{config}.json"
+        if not path.exists():
+            continue
+        desc = json.loads(path.read_text())
+        hyp_en = [desc[k]["en"] for _, k in pairs]
+        hyp_fr = [desc[k]["fr"] for _, k in pairs]
+        yrs = [year_scores(a, b) for a, b in zip(ref_en, hyp_en)]
+        prods = [producer_scores(a, b) for a, b in zip(ref_en, hyp_en)]
+        rows.append({
+            "config": config,
+            "chrF_en": sacrebleu.corpus_chrf(hyp_en, [ref_en]).score,
+            "chrF_fr": sacrebleu.corpus_chrf(hyp_fr, [ref_fr]).score,
+            "title_recall": rate(title_found(a, b) for a, b in zip(ref_en, hyp_en)),
+            "title_precision": rate(title_correct(a, b) for a, b in zip(ref_en, hyp_en)),
+            "language_acc": rate(language_mentioned(a, b) for a, b in zip(ref_en, hyp_en)),
+            "year_recall": rate(y[0] for y in yrs), "year_precision": rate(y[1] for y in yrs),
+            "producer_recall": rate(p[0] for p in prods), "producer_precision": rate(p[1] for p in prods),
+        })
+    table = pd.DataFrame(rows)
+    print(f"reference segments paired with a predicted segment: {len(pairs)}")
+    with pd.option_context("display.width", 250):
+        print(table.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
+    (args.out / "results").mkdir(parents=True, exist_ok=True)
+    table.to_csv(args.out / "results" / "catalogue_descriptions.csv", index=False)
+
+
+if __name__ == "__main__":
+    main()

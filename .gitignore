@@ -1,0 +1,41 @@
+# NDA: the Claude Nicollier archive (videos, labels and anything derived from
+# them) must never leave EPFL infrastructure. Never commit any of it.
+data/
+outputs/
+results/
+frames/
+keyframes/
+*.mp4
+*.mov
+*.mxf
+*.avi
+*.mkv
+*.wav
+*.mp3
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.jsonl
+*.npy
+*.npz
+*.pt
+*.pkl
+*.parquet
+*.jpg
+*.jpeg
+*.png
+!report/figures/*.png
+slurm-*.out
+
+# Python and OS
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+venvs/
+.DS_Store
+
+# Task files sent to team members (never committed)
+tasks/

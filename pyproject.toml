@@ -1,0 +1,16 @@
+[project]
+name = "nicollier"
+version = "0.1.0"
+description = "Segmentation and cataloguing of the Claude Nicollier video archive (CS-433 project 2)"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
