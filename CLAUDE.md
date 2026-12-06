@@ -143,11 +143,16 @@ and a single figure. Therefore:
 
 ## Git workflow
 
+- **Claude never runs `git commit`, `git push`, `gh pr create` or
+  `gh pr merge`** (team rule). Claude prepares the changes, then gives the
+  human the exact commands to type in their own terminal, with the commit
+  message. Pull requests are opened and merged by the humans on GitHub.
 - One branch per task, `<name>/<NN>-<slug>` (e.g. `pablo/01-model-comparison`),
-  then a pull request into `main`. Never push to `main` directly.
-- Commit messages: English, imperative, one logical change per commit. Keep
-  the `Co-Authored-By` trailer that Claude Code adds. No empty or padding
-  commits; never rewrite published history.
+  then a pull request into `main`. Only Elio pushes to `main`, to merge.
+- Commit messages: English, imperative, one logical change per commit. No
+  empty or padding commits; never rewrite published history.
+- AI usage is declared in the appendix of the report (course rule): Claude
+  Code wrote most of the code under the team's supervision.
 - Put task files in `tasks/` (ignored by git); never commit them.
 - Run `black -l 120` only on files you create. In existing files, follow
   the surrounding style and do not reformat them (most are not black-clean
