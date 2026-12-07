@@ -80,10 +80,10 @@ def build_table(args, videos) -> pd.DataFrame:
     return table
 
 
-def _gb_slow(seed: int = 0, max_features: float = 1.0):
+def _gb_slow(seed: int = 0, max_features: float = 1.0, class_weight=None):
     return HistGradientBoostingClassifier(
         max_iter=800, learning_rate=0.03, max_leaf_nodes=15, min_samples_leaf=100, l2_regularization=1.0,
-        max_features=max_features, random_state=seed,
+        max_features=max_features, random_state=seed, class_weight=class_weight,
     )
 
 
@@ -91,15 +91,21 @@ def make_model(kind: str):
     """LR, GB (default hyper-parameters) or GB-slow (the configuration chosen
     in 4 of the 5 outer folds by the nested tuning of scripts/tune_boundaries.py).
     GB-slow-mf: GB-slow with half of the features drawn at each split;
-    GB-bag: mean of 5 GB-slow-mf with different seeds."""
+    GB-bag: mean of 5 GB-slow-mf with different seeds.
+    LR-bal and GB-bag-bal: LR and GB-bag with class_weight="balanced" (class weighting check)."""
     if kind == "LR":
         return make_pipeline(SimpleImputer(strategy="median"), StandardScaler(), LogisticRegression(C=1.0, max_iter=3000))
+    if kind == "LR-bal":
+        return make_pipeline(SimpleImputer(strategy="median"), StandardScaler(),
+                             LogisticRegression(C=1.0, max_iter=3000, class_weight="balanced"))
     if kind == "GB-slow":
         return _gb_slow()
     if kind == "GB-slow-mf":
         return _gb_slow(max_features=0.5)
     if kind == "GB-bag":
         return AveragedClassifier([_gb_slow(seed=s, max_features=0.5) for s in range(5)])
+    if kind == "GB-bag-bal":
+        return AveragedClassifier([_gb_slow(seed=s, max_features=0.5, class_weight="balanced") for s in range(5)])
     if kind == "GB-bag10":
         return AveragedClassifier([_gb_slow(seed=s, max_features=0.5) for s in range(10)])
     return HistGradientBoostingClassifier(
