@@ -64,7 +64,7 @@ def main() -> None:
         cols = [c for g in used for c in groups.get(g, [])]
         r = run_method(f"{name} [seed {args.seed}]", table, cols, args.kind, videos, folds)
         types = boundary_types(videos, r["_predictions"])["recall@2s"].to_dict()
-        rows.append({"features": name, "seed": args.seed, "n_features": len(cols), "F1@1s": r["F1@1s"],
+        rows.append({"features": name, "kind": args.kind, "seed": args.seed, "n_features": len(cols), "F1@1s": r["F1@1s"],
                      "F1@2s": r["F1@2s"], "F1@5s": r["F1@5s"], "P@2s": r["P@2s"], "R@2s": r["R@2s"],
                      "recall_same_category": types.get("same content category"),
                      "recall_cutaway_other": types.get("cutaway <-> other")})
