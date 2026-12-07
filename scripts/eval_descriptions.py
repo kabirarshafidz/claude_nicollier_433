@@ -11,12 +11,18 @@ Metrics, on the segments described by every configuration:
                    ("in German") whose generated description mentions it too
   year recall / precision   same idea for the year of the program
   producer recall / precision   same idea for the producer ("prod. X")
+  sem (en / fr)    with --semantic: mean multilingual-E5 cosine with the own
+                   reference (sem), with the reference of a segment of
+                   another video (sem_shuf), and the rescaled score
+                   (sem - sem_shuf) / (1 - sem_shuf), see nicollier.semantic
+                   (needs torch and transformers: run on Kuma)
 
-Prints aggregate numbers only.
+Prints aggregate numbers only. Always pass --configs: describe/ also holds
+files that are not description configurations (producer_oof.json).
 
 Usage:
     python scripts/eval_descriptions.py --labels data/Indexation_selection.csv --out outputs \
-        [--configs nn vlm_plain vlm_full]
+        [--configs nn vlm_plain vlm_full] [--paired A B] [--semantic] [--results DIR]
 """
 
 from __future__ import annotations
@@ -33,6 +39,7 @@ import sacrebleu
 from nicollier.describe import language_mentioned, producer_scores, title_correct, title_found, year_scores
 from nicollier.labels import read_label_table
 from nicollier.prompts import RARE_CATEGORIES
+from nicollier.semantic import embed_e5, pair_similarities, summarize
 
 
 def main() -> None:
@@ -42,7 +49,10 @@ def main() -> None:
     parser.add_argument("--configs", nargs="*", help="restrict to these configurations (default: all found)")
     parser.add_argument("--paired", nargs=2, metavar=("A", "B"),
                         help="paired bootstrap over videos of configuration B against A")
+    parser.add_argument("--semantic", action="store_true", help="add the E5 semantic similarity columns")
+    parser.add_argument("--results", type=Path, help="folder of the result CSV (default: <out>/results)")
     args = parser.parse_args()
+    results = args.results or args.out / "results"
     index = read_label_table(args.labels).set_index("row")
     outputs: dict[str, dict] = defaultdict(dict)
     for path in sorted((args.out / "describe").glob("*.json")):
@@ -55,6 +65,7 @@ def main() -> None:
         return
     common = sorted(set.intersection(*(set(v) for v in outputs.values())), key=int)
     print(f"configurations: {sorted(outputs)}   segments described by all: {len(common)}")
+    sem = semantic_similarities(outputs, common, index) if args.semantic else {}
     rows = []
     for config, desc in sorted(outputs.items()):
         hyp_en = [desc[r]["en"] for r in common]
@@ -71,7 +82,7 @@ def main() -> None:
         precision = [t for t in precision if t is not None]
         year_rec = [y[0] for y in yrs if y[0] is not None]
         year_prec = [y[1] for y in yrs if y[1] is not None]
-        rows.append({
+        row = {
             "config": config,
             "chrF_en": sacrebleu.corpus_chrf(hyp_en, [ref_en]).score,
             "chrF_fr": sacrebleu.corpus_chrf(hyp_fr, [ref_fr]).score,
@@ -86,7 +97,10 @@ def main() -> None:
             "producer_recall": float(np.mean([p[0] for p in prods if p[0] is not None])),
             "producer_precision": float(np.mean([p[1] for p in prods if p[1] is not None] or [np.nan])),
             "mean_words_en": float(np.mean([len(h.split()) for h in hyp_en])),
-        })
+        }
+        for lang, (sim, shuf) in sem.get(config, {}).items():
+            row.update({k.replace("sem", f"sem_{lang}", 1): v for k, v in summarize(sim, shuf).items()})
+        rows.append(row)
     table = pd.DataFrame(rows)
     ref_words = np.mean([len(index.loc[int(r), "desc_en"].split()) for r in common])
     with pd.option_context("display.width", 250):
@@ -94,30 +108,51 @@ def main() -> None:
     print(f"mean words of the references (en): {ref_words:.1f}")
     cats = index.loc[[int(r) for r in common], "category"]
     print("segments by category:", cats.value_counts().to_dict(), " rare:", int(cats.isin(RARE_CATEGORIES).sum()))
-    (args.out / "results").mkdir(parents=True, exist_ok=True)
-    table.to_csv(args.out / "results" / "descriptions.csv", index=False)
+    results.mkdir(parents=True, exist_ok=True)
+    table.to_csv(results / "descriptions.csv", index=False)
     if args.paired:
-        paired_bootstrap(args.paired, outputs, common, index)
+        paired_bootstrap(args.paired, outputs, common, index, sem=sem)
 
 
-def _metrics(desc: dict, rows: list[str], index) -> dict[str, float]:
+def semantic_similarities(outputs: dict, common: list[str], index) -> dict[str, dict[str, tuple]]:
+    """Per configuration and language, the per-segment cosines with the own reference and with the
+    reference of a segment of another video (nicollier.semantic). References are embedded once."""
+    groups = [index.loc[int(r), "file_id"] for r in common]
+    sims: dict[str, dict[str, tuple]] = defaultdict(dict)
+    for lang in ("en", "fr"):
+        ref_emb = embed_e5([index.loc[int(r), f"desc_{lang}"] for r in common])
+        for config, desc in sorted(outputs.items()):
+            hyp_emb = embed_e5([desc[r][lang] for r in common])
+            sims[config][lang] = pair_similarities(hyp_emb, ref_emb, groups)
+    return sims
+
+
+def _metrics(desc: dict, rows: list[str], index, sem: dict | None = None,
+             pos: dict | None = None) -> dict[str, float]:
     hyp = [desc[r]["en"] for r in rows]
     ref = [index.loc[int(r), "desc_en"] for r in rows]
     def rate(items):
         items = [x for x in items if x is not None]
         return float(np.mean(items)) if items else np.nan
-    return {
+    out = {
         "chrF_en": sacrebleu.corpus_chrf(hyp, [ref]).score,
         "title_recall": rate(title_found(a, b) for a, b in zip(ref, hyp)),
         "language_acc": rate(language_mentioned(a, b) for a, b in zip(ref, hyp)),
         "year_recall": rate(year_scores(a, b)[0] for a, b in zip(ref, hyp)),
         "producer_recall": rate(producer_scores(a, b)[0] for a, b in zip(ref, hyp)),
     }
+    if sem:
+        idx = [pos[r] for r in rows]
+        sim, shuf = sem["en"]
+        out["sem_en_resc"] = summarize(sim[idx], shuf[idx])["sem_resc"]
+    return out
 
 
-def paired_bootstrap(pair, outputs, common, index, n: int = 500, seed: int = 0) -> None:
-    """95 % interval of the difference B - A of each metric, resampling videos."""
+def paired_bootstrap(pair, outputs, common, index, n: int = 500, seed: int = 0, sem: dict | None = None) -> None:
+    """95 % interval of the difference B - A of each metric, resampling videos (with --semantic, also
+    of sem_en_resc, from the per-segment cosines: no new embedding)."""
     a, b = pair
+    pos = {r: i for i, r in enumerate(common)}
     by_video: dict[str, list[str]] = defaultdict(list)
     for r in common:
         by_video[str(index.loc[int(r), "file_id"])].append(r)
@@ -126,7 +161,8 @@ def paired_bootstrap(pair, outputs, common, index, n: int = 500, seed: int = 0) 
     diffs = defaultdict(list)
     for _ in range(n):
         rows = [r for i in rng.integers(0, len(videos), len(videos)) for r in by_video[videos[i]]]
-        ma, mb = _metrics(outputs[a], rows, index), _metrics(outputs[b], rows, index)
+        ma = _metrics(outputs[a], rows, index, (sem or {}).get(a), pos)
+        mb = _metrics(outputs[b], rows, index, (sem or {}).get(b), pos)
         for k in ma:
             diffs[k].append(mb[k] - ma[k])
     print(f"\npaired bootstrap over {len(videos)} videos, {b} minus {a}:")
