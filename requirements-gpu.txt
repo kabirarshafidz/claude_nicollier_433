@@ -1,0 +1,12 @@
+-r requirements.txt
+# GPU stages (SCITAS Kuma): versions installed in the GPU environment (venv, Python 3.11.7), read on 7 Dec 2026.
+# Install torch and torchvision from https://download.pytorch.org/whl/cu126 (CUDA 12.6).
+accelerate==1.16.0
+facenet-pytorch==2.6.0
+faster-whisper==1.2.1
+protobuf==7.36.2
+sentencepiece==0.2.3
+torch==2.14.1
+torchvision==0.29.1
+transformers==5.24.1
+transnetv2-pytorch==1.0.5

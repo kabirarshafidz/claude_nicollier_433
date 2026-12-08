@@ -40,6 +40,8 @@ pip install -e .
 pytest
 ```
 
+The GPU stages (Kuma) also need `pip install -r requirements-gpu.txt`.
+
 ## Usage
 
 ```bash
