@@ -70,6 +70,14 @@ def test_nan_equals_nan_but_not_a_number():
     assert r["max_abs_diff"] == np.inf
 
 
+def test_missing_text_on_both_sides_is_equal(tmp_path):
+    ref = pd.DataFrame({"method": ["GB", "nested"], "chosen": [None, "GB,GB"]})
+    ref.to_csv(tmp_path / "a.csv", index=False)
+    a = pd.read_csv(tmp_path / "a.csv")
+    assert compare_frames(a, pd.read_csv(tmp_path / "a.csv"))["status"] == SAME
+    assert compare_frames(a, a.assign(chosen=["GB", "GB,GB"]))["status"] == "different"
+
+
 def test_compare_files_reports_missing_files(tmp_path):
     ref, new = tmp_path / "ref", tmp_path / "new"
     ref.mkdir()

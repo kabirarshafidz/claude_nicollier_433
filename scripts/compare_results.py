@@ -3,8 +3,9 @@
 For each result file (CSV of aggregate numbers), checks that the reproduced
 table has the columns and rows of the reference one and the same values:
 numeric columns within a tolerance (NaN on both sides counts as equal), any
-other column as identical strings. Columns added since the reference was
-written are allowed and listed.
+other column as identical strings (a value missing on both sides counts as
+equal: with pandas 3, a missing text value stays NaN, and NaN is never equal
+to NaN). Columns added since the reference was written are allowed and listed.
 
 Usage:
     python scripts/compare_results.py --reference <reference results folder> \
@@ -36,8 +37,9 @@ DEFAULT_FILES = (
 COLUMNS = ["file", "status", "max_abs_diff", "extra_columns"]
 
 
-def _as_strings(column: pd.Series) -> list[str]:
-    return ["" if pd.isna(v) else str(v) for v in column]
+def _as_strings(column: pd.Series) -> list[str | None]:
+    """Values as strings; a missing value becomes None, so it equals only another missing value."""
+    return [None if pd.isna(v) else str(v) for v in column]
 
 
 def _numeric_diff(reference: pd.Series, reproduced: pd.Series) -> float:
