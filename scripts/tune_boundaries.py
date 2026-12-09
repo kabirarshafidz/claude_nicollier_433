@@ -42,8 +42,14 @@ GRID = {
     "base": dict(learning_rate=0.05, max_iter=400, max_leaf_nodes=31, min_samples_leaf=40, l2_regularization=1.0),
     "slow": dict(learning_rate=0.03, max_iter=800, max_leaf_nodes=15, min_samples_leaf=100, l2_regularization=1.0),
     "deep": dict(learning_rate=0.05, max_iter=600, max_leaf_nodes=63, min_samples_leaf=20, l2_regularization=1.0),
-    "balanced": dict(learning_rate=0.05, max_iter=400, max_leaf_nodes=31, min_samples_leaf=40, l2_regularization=1.0,
-                     class_weight="balanced"),
+    "balanced": dict(
+        learning_rate=0.05,
+        max_iter=400,
+        max_leaf_nodes=31,
+        min_samples_leaf=40,
+        l2_regularization=1.0,
+        class_weight="balanced",
+    ),
 }
 
 
@@ -92,16 +98,18 @@ def main() -> None:
         best = None
         scores = {}
         for name, params in GRID.items():
-            s_inner, s_test = inner_and_test_scores(table, cols, y, labelled, train_files, test_files, k,
-                                                    lambda p=params: gb(p))
+            s_inner, s_test = inner_and_test_scores(
+                table, cols, y, labelled, train_files, test_files, k, lambda p=params: gb(p)
+            )
             scores[name] = (s_inner, s_test)
             _, _, f1 = search_operating_point(table, s_inner, videos, train_files)
             if best is None or f1 > best[0]:
                 best = (f1, name)
         picks.append(best[1])
         tuned[k] = (train_files, test_files, *scores[best[1]])
-        lr_inner, lr_test = inner_and_test_scores(table, cols, y, labelled, train_files, test_files, k,
-                                                  lambda: make_model("LR"))
+        lr_inner, lr_test = inner_and_test_scores(
+            table, cols, y, labelled, train_files, test_files, k, lambda: make_model("LR")
+        )
         g_inner, g_test = scores["base"]
         ensemble[k] = (train_files, test_files, (g_inner + lr_inner) / 2, (g_test + lr_test) / 2)
         print(f"    fold {k}: chosen {best[1]} (inner F1 {best[0]:.3f})", flush=True)

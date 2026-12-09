@@ -28,10 +28,7 @@ def describe(values: list[float]) -> str:
     if not values:
         return "n/a"
     a = np.asarray(values)
-    return (
-        f"n={len(a)}  min={a.min():.1f}  median={np.median(a):.1f}  "
-        f"mean={a.mean():.1f}  max={a.max():.1f}"
-    )
+    return f"n={len(a)}  min={a.min():.1f}  median={np.median(a):.1f}  " f"mean={a.mean():.1f}  max={a.max():.1f}"
 
 
 def main() -> None:

@@ -79,9 +79,7 @@ def _inside_ignored(pred: np.ndarray, ignore: list[tuple[float, float]], tol: fl
     return mask
 
 
-def evaluate_boundaries(
-    pred: np.ndarray, reference: Reference, tol: float = 1.0, strict: bool = False
-) -> Counts:
+def evaluate_boundaries(pred: np.ndarray, reference: Reference, tol: float = 1.0, strict: bool = False) -> Counts:
     """Score predicted boundaries (seconds) of one video.
 
     ``strict=True`` also requires the optional gap edges (sensitivity check).

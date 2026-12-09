@@ -61,7 +61,9 @@ def main() -> None:
     parser.add_argument("--max-faces", type=int, default=3, help="largest faces kept per keyframe")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--device", default="cuda")
-    parser.add_argument("--test-batches", type=int, default=0, help="smoke test: stop after this many batches, write nothing")
+    parser.add_argument(
+        "--test-batches", type=int, default=0, help="smoke test: stop after this many batches, write nothing"
+    )
     args = parser.parse_args()
     dest = args.out / "faces"
     dest.mkdir(parents=True, exist_ok=True)
@@ -105,15 +107,25 @@ def main() -> None:
                 embs.append(torch.nn.functional.normalize(e, dim=1).cpu().numpy())
             n_frames += len(images)
             if args.test_batches and n_batch >= args.test_batches:
-                print(f"smoke test: {n_frames} keyframes, {len(times)} faces, "
-                      f"{n_frames / (time.time() - t0):.1f} keyframes/s, emb rows {sum(len(x) for x in embs)}")
+                print(
+                    f"smoke test: {n_frames} keyframes, {len(times)} faces, "
+                    f"{n_frames / (time.time() - t0):.1f} keyframes/s, emb rows {sum(len(x) for x in embs)}"
+                )
                 return
         emb = np.vstack(embs).astype(np.float16) if embs else np.zeros((0, 512), np.float16)
-        np.savez(out_path, times=np.asarray(times, np.float64), area=np.asarray(areas, np.float32),
-                 prob=np.asarray(probs, np.float32), emb=emb)
+        np.savez(
+            out_path,
+            times=np.asarray(times, np.float64),
+            area=np.asarray(areas, np.float32),
+            prob=np.asarray(probs, np.float32),
+            emb=emb,
+        )
         n_faces += len(emb)
-        print(f"{file_id}: done   total {n_frames} keyframes, {n_faces} faces, "
-              f"{n_frames / (time.time() - t0):.0f} keyframes/s", flush=True)
+        print(
+            f"{file_id}: done   total {n_frames} keyframes, {n_faces} faces, "
+            f"{n_frames / (time.time() - t0):.0f} keyframes/s",
+            flush=True,
+        )
     print(f"DONE shard {args.shard}: {n_frames} keyframes, {n_faces} faces in {(time.time() - t0) / 60:.1f} min")
 
 

@@ -29,7 +29,9 @@ def main() -> None:
     parser.add_argument("--labels", required=True)
     parser.add_argument("--meta", required=True)
     parser.add_argument("--catalogue", required=True)
-    parser.add_argument("--no-comments", action="store_true", help="catalogue without descriptions (catalogue_predicted)")
+    parser.add_argument(
+        "--no-comments", action="store_true", help="catalogue without descriptions (catalogue_predicted)"
+    )
     args = parser.parse_args()
     cat = pd.read_excel(args.catalogue, dtype={"fichier": str})
     fps = pd.read_csv(args.meta, dtype={"file_id": str}).set_index("file_id")["fps"].to_dict()

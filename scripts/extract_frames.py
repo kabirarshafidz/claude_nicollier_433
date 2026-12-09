@@ -56,7 +56,10 @@ def main() -> None:
             try:
                 stem, n, seconds = future.result()
                 total_frames += n
-                print(f"[{i}/{len(videos)}] {stem}: {n} frames in {seconds:.0f} s ({n / max(seconds, 1e-9):.0f} fps)", flush=True)
+                print(
+                    f"[{i}/{len(videos)}] {stem}: {n} frames in {seconds:.0f} s ({n / max(seconds, 1e-9):.0f} fps)",
+                    flush=True,
+                )
             except Exception as error:
                 print(f"[{i}/{len(videos)}] {video.stem}: FAILED {type(error).__name__}: {error}", flush=True)
     print(f"DONE {total_frames} frames in {(time.time() - t0) / 60:.1f} min", flush=True)

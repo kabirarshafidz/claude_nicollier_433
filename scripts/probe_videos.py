@@ -28,9 +28,7 @@ def probe(path: Path) -> dict:
         video = container.streams.video[0]
         rate = video.average_rate or video.guessed_rate or Fraction(0)
         duration = (
-            float(video.duration * video.time_base)
-            if video.duration is not None
-            else (container.duration or 0) / 1e6
+            float(video.duration * video.time_base) if video.duration is not None else (container.duration or 0) / 1e6
         )
         tags = {**container.metadata, **video.metadata}
         timecode = tags.get("timecode", "")
@@ -95,30 +93,38 @@ def main() -> None:
     meta.to_csv(args.out / "video_meta.csv", index=False)
 
     print(f"videos probed: {len(meta)}   with labels: {len(check)}")
-    print(f"total duration: {meta['duration'].sum() / 3600:.1f} h   "
-          f"median: {meta['duration'].median() / 60:.1f} min   max: {meta['duration'].max() / 60:.1f} min")
+    print(
+        f"total duration: {meta['duration'].sum() / 3600:.1f} h   "
+        f"median: {meta['duration'].median() / 60:.1f} min   max: {meta['duration'].max() / 60:.1f} min"
+    )
     print("frame rates:", meta["fps_exact"].value_counts().to_dict())
     print("resolutions:", (meta["width"].astype(str) + "x" + meta["height"].astype(str)).value_counts().to_dict())
     print("codecs:", meta["codec"].value_counts().to_dict(), "  with audio:", int(meta["has_audio"].sum()))
-    print("embedded timecode present:", int((meta["embedded_timecode"] != "").sum()),
-          "  values:", meta.loc[meta["embedded_timecode"] != "", "embedded_timecode"].value_counts().head(8).to_dict())
+    print(
+        "embedded timecode present:",
+        int((meta["embedded_timecode"] != "").sum()),
+        "  values:",
+        meta.loc[meta["embedded_timecode"] != "", "embedded_timecode"].value_counts().head(8).to_dict(),
+    )
     if len(check):
         print("\n== Does the index fit in the video? ==")
         print(f"last tc_out <= duration + 1 s: {(check['overshoot_s'] <= 1).sum()} / {len(check)}")
         bad = check[check["overshoot_s"] > 1]
         if len(bad):
-            print(f"overshoot (s) for the others: min={bad['overshoot_s'].min():.0f} "
-                  f"median={bad['overshoot_s'].median():.0f} max={bad['overshoot_s'].max():.0f}")
+            print(
+                f"overshoot (s) for the others: min={bad['overshoot_s'].min():.0f} "
+                f"median={bad['overshoot_s'].median():.0f} max={bad['overshoot_s'].max():.0f}"
+            )
             print("first tc hour of overshooting files:", bad["first_tc_hour"].value_counts().to_dict())
             print("overshooting file ids:", bad["file_id"].tolist())
         print("first tc hour (all files):", check["first_tc_hour"].value_counts().to_dict())
         print(f"frame field < nominal fps: {check['frame_field_ok'].sum()} / {len(check)}")
-        print("label timebase vs video fps:",
-              meta.groupby(["fps_exact", "label_timebase"]).size().to_dict())
-        print("files whose index uses a 30 fps timebase on a 25 fps video:",
-              meta.loc[(meta["fps_exact"] == "25") & (meta["label_timebase"] == 30.0), "file_id"].tolist())
-        print("drop-frame notation vs fps:",
-              meta.groupby(["drop_notation", "fps_exact"]).size().to_dict())
+        print("label timebase vs video fps:", meta.groupby(["fps_exact", "label_timebase"]).size().to_dict())
+        print(
+            "files whose index uses a 30 fps timebase on a 25 fps video:",
+            meta.loc[(meta["fps_exact"] == "25") & (meta["label_timebase"] == 30.0), "file_id"].tolist(),
+        )
+        print("drop-frame notation vs fps:", meta.groupby(["drop_notation", "fps_exact"]).size().to_dict())
 
 
 if __name__ == "__main__":

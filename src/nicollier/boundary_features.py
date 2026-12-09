@@ -123,17 +123,24 @@ def _optional_signals(out: Path, file_id: str) -> dict:
         z = np.load(se)
         mid = (z["start"] + z["end"]) / 2
         order = np.argsort(mid)
-        extra.update(chunk_mid=mid[order], spk=z["spk"].astype(np.float32)[order], txt=z["txt"].astype(np.float32)[order])
+        extra.update(
+            chunk_mid=mid[order], spk=z["spk"].astype(np.float32)[order], txt=z["txt"].astype(np.float32)[order]
+        )
     faces = out / "faces" / f"{file_id}.npz"
     if faces.exists():
         z = np.load(faces)
         order = np.argsort(z["times"], kind="stable")
-        extra.update(face_times=z["times"].astype(np.float64)[order], face_emb=_normalize(z["emb"].astype(np.float32)[order]))
+        extra.update(
+            face_times=z["times"].astype(np.float64)[order], face_emb=_normalize(z["emb"].astype(np.float32)[order])
+        )
     ae = out / "audio_events" / f"{file_id}.npz"
     if ae.exists():
         z = np.load(ae)
-        extra.update(ae_times=z["times"].astype(np.float64), ae_probs=z["probs"].astype(np.float32),
-                     ae_labels=json.loads((out / "audio_events" / "labels.json").read_text()))
+        extra.update(
+            ae_times=z["times"].astype(np.float64),
+            ae_probs=z["probs"].astype(np.float32),
+            ae_labels=json.loads((out / "audio_events" / "labels.json").read_text()),
+        )
     for name, folder in (("judge", "boundary_judge"), ("judge2", "boundary_judge_v2")):
         path = out / folder / f"{file_id}.npz"
         if path.exists():
@@ -148,7 +155,9 @@ def _optional_signals(out: Path, file_id: str) -> dict:
     return extra
 
 
-def generate_candidates(v: VideoSignals, transnet_thr: float = 0.05, hist_thr: float = 0.1, min_gap: float = 0.5) -> np.ndarray:
+def generate_candidates(
+    v: VideoSignals, transnet_thr: float = 0.05, hist_thr: float = 0.1, min_gap: float = 0.5
+) -> np.ndarray:
     """Union of TransNetV2 peaks, histogram peaks and ends of dark runs,
     merged when closer than ``min_gap`` seconds."""
     score = np.maximum(v.single, np.where(v.dist >= hist_thr, v.dist, 0.0))
@@ -178,8 +187,9 @@ NOVELTY_VISUAL = (10.0, (120.0, 600.0))  # window after the candidate, contexts
 NOVELTY_SPEECH = (30.0, (300.0,))
 
 
-def novelty_features(times: np.ndarray, emb: np.ndarray, cand: np.ndarray, after: float,
-                     contexts: tuple[float, ...], prefix: str) -> dict[str, np.ndarray]:
+def novelty_features(
+    times: np.ndarray, emb: np.ndarray, cand: np.ndarray, after: float, contexts: tuple[float, ...], prefix: str
+) -> dict[str, np.ndarray]:
     """Novelty of the content after each candidate with respect to the context
     before it (``fwd``), and of the content before with respect to the context
     after (``back``). ``emb`` rows are L2-normalized, ``times`` sorted."""
@@ -194,9 +204,9 @@ def novelty_features(times: np.ndarray, emb: np.ndarray, cand: np.ndarray, after
         back = np.full(len(cand), np.nan, dtype=np.float32)
         for k in range(len(cand)):
             if a1[k] > a0[k] and a0[k] > c0[k]:
-                fwd[k] = 1.0 - (emb[a0[k]:a1[k]] @ emb[c0[k]:a0[k]].T).max(axis=1).mean()
+                fwd[k] = 1.0 - (emb[a0[k] : a1[k]] @ emb[c0[k] : a0[k]].T).max(axis=1).mean()
             if a0[k] > b0[k] and c1[k] > a0[k]:
-                back[k] = 1.0 - (emb[b0[k]:a0[k]] @ emb[a0[k]:c1[k]].T).max(axis=1).mean()
+                back[k] = 1.0 - (emb[b0[k] : a0[k]] @ emb[a0[k] : c1[k]].T).max(axis=1).mean()
         out[f"{prefix}_{c:g}s_fwd"] = fwd
         out[f"{prefix}_{c:g}s_back"] = back
     return out
@@ -238,7 +248,9 @@ FACE_WINDOW = 5.0
 NOVELTY_FACE = (10.0, (300.0,))
 
 
-def face_features(ktimes: np.ndarray, face_times: np.ndarray, face_emb: np.ndarray, cand: np.ndarray) -> dict[str, np.ndarray]:
+def face_features(
+    ktimes: np.ndarray, face_times: np.ndarray, face_emb: np.ndarray, cand: np.ndarray
+) -> dict[str, np.ndarray]:
     """Faces around each candidate. ``face_times`` sorted (several faces may share a keyframe)."""
     out: dict[str, np.ndarray] = {}
     with_face = np.unique(face_times)
@@ -263,7 +275,9 @@ def face_features(ktimes: np.ndarray, face_times: np.ndarray, face_emb: np.ndarr
 JUDGE_WINDOW = 10.0
 
 
-def judge_features(jtimes: np.ndarray, logodds: np.ndarray, cand: np.ndarray, prefix: str = "judge") -> dict[str, np.ndarray]:
+def judge_features(
+    jtimes: np.ndarray, logodds: np.ndarray, cand: np.ndarray, prefix: str = "judge"
+) -> dict[str, np.ndarray]:
     """Judge log-odds at each candidate (NaN if it was not scored) and its
     margin over the best other scored candidate within +-JUDGE_WINDOW s."""
     n = len(jtimes)
@@ -341,8 +355,10 @@ def candidate_features(
         p_emb, p_cat = prompts
         before, _ = _window_mean(v.emb_cum, v.ktimes, cand - 5.0, cand)
         after, _ = _window_mean(v.emb_cum, v.ktimes, cand, cand + 5.0)
+
         def normalize(x):
             return x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-8)
+
         sb, sa = normalize(before) @ p_emb.T, normalize(after) @ p_emb.T
         for c in dict.fromkeys(p_cat.tolist()):
             cols = p_cat == c
@@ -457,8 +473,22 @@ def feature_groups(columns: list[str]) -> dict[str, list[str]]:
     groups: dict[str, list[str]] = {}
     for c in columns:
         prefix = c.split("_")[0]
-        if prefix in ("cut", "color", "sem", "audio", "temp", "concept", "speaker", "topic", "caption", "novelty", "face", "aevent",
-                      "judge", "judge2"):
+        if prefix in (
+            "cut",
+            "color",
+            "sem",
+            "audio",
+            "temp",
+            "concept",
+            "speaker",
+            "topic",
+            "caption",
+            "novelty",
+            "face",
+            "aevent",
+            "judge",
+            "judge2",
+        ):
             groups.setdefault(prefix, []).append(c)
     return groups
 

@@ -23,6 +23,7 @@ def test_novelty_missing_context_is_nan():
 
 def test_face_features_change_of_person():
     from nicollier.boundary_features import face_features
+
     a, b = np.eye(2, dtype=np.float32)
     ktimes = np.arange(40, dtype=float)
     face_times = np.arange(40, dtype=float)
@@ -35,6 +36,7 @@ def test_face_features_change_of_person():
 
 def test_audio_event_features_music_start():
     from nicollier.boundary_features import audio_event_features
+
     labels = ["Speech", "Music", "Silence"]
     times = np.arange(1.0, 60.0, 2.0)
     probs = np.zeros((len(times), 3), np.float32)

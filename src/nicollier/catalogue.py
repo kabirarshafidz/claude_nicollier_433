@@ -28,13 +28,15 @@ def catalogue_table(pred: pd.DataFrame, fps: dict[str, float], descriptions: dic
         for order, seg in enumerate(p.itertuples(), 1):
             last_frame = max(seg.start, seg.end - 1.0 / rate)
             d = (descriptions or {}).get(segment_key(f, order), {})
-            records.append({
-                "ordre": order,
-                "fichier": int(f) if f.isdigit() else f,
-                "tc in": str(seconds_to_timecode(seg.start, rate, drop_frame)),
-                "tc out": str(seconds_to_timecode(last_frame, rate, drop_frame)),
-                "intitulé event": seg.pred,
-                "commentaire fr": d.get("fr", ""),
-                "commentaire en": d.get("en", ""),
-            })
+            records.append(
+                {
+                    "ordre": order,
+                    "fichier": int(f) if f.isdigit() else f,
+                    "tc in": str(seconds_to_timecode(seg.start, rate, drop_frame)),
+                    "tc out": str(seconds_to_timecode(last_frame, rate, drop_frame)),
+                    "intitulé event": seg.pred,
+                    "commentaire fr": d.get("fr", ""),
+                    "commentaire en": d.get("en", ""),
+                }
+            )
     return pd.DataFrame(records, columns=list(COLUMNS))

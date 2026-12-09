@@ -78,7 +78,17 @@ def test_candidates_and_features_on_a_toy_video():
     assert row["sem_change_15s"] == pytest.approx(1.0)
     assert row["audio_silence_gap"] == pytest.approx(10.0)
     assert row["audio_lang_change"] == 1.0
-    assert set(feature_groups(list(feats.columns))) == {"cut", "color", "sem", "audio", "temp", "speaker", "topic", "caption", "novelty"}
+    assert set(feature_groups(list(feats.columns))) == {
+        "cut",
+        "color",
+        "sem",
+        "audio",
+        "temp",
+        "speaker",
+        "topic",
+        "caption",
+        "novelty",
+    }
     assert np.isnan(row["speaker_change_30s"])  # no speech embeddings in the toy video
 
 

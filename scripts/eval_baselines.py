@@ -112,7 +112,11 @@ def main() -> None:
 
     results = []
     for tol in TOLERANCES:
-        results.append(cross_validate("B0 uniform", unif_grid, lambda f, p: uniform_boundaries(videos[f].duration, p[0]), videos, folds, tol))
+        results.append(
+            cross_validate(
+                "B0 uniform", unif_grid, lambda f, p: uniform_boundaries(videos[f].duration, p[0]), videos, folds, tol
+            )
+        )
         results.append(cross_validate("B1 histogram cuts", hist_grid, hist_pred, videos, folds, tol))
         results.append(cross_validate("B2 dark frames", dark_grid, dark_pred, videos, folds, tol))
         results.append(cross_validate("B1+B2 union", union_grid, union_pred, videos, folds, tol))

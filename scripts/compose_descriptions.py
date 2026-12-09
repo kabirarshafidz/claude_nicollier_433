@@ -97,8 +97,9 @@ def main() -> None:
                 fields["title"] = memory["title"]
                 fields["producer"] = fields["producer"] or memory["producer"]
             lang = r["lang"] if r["speech_frac"] >= LANG_MIN_SPEECH else ""
-            with_year = dict(fields, year=fields["year"] or majority["year"],
-                             producer=fields["producer"] or majority["producer"])
+            with_year = dict(
+                fields, year=fields["year"] or majority["year"], producer=fields["producer"] or majority["producer"]
+            )
             video_year += bool(with_year["year"]) and not fields["year"]
             if not fields["year"]:
                 fields["year"] = memory["year"]
@@ -110,7 +111,9 @@ def main() -> None:
             if key in nn:
                 borrowed = dict(d5, what_en=what_part(nn[key]["en"]), what_fr=what_part(nn[key]["fr"]))
                 result_hybrid_all[key] = compose_description(borrowed, lang)
-                result_hybrid[key] = result_hybrid_all[key] if category.get(key) == "Plan de coupe" else result_prod[key]
+                result_hybrid[key] = (
+                    result_hybrid_all[key] if category.get(key) == "Plan de coupe" else result_prod[key]
+                )
     (dest / "vlm_fields_prop.json").write_text(json.dumps(result, ensure_ascii=False))
     (dest / "vlm_fields_video.json").write_text(json.dumps(result_year, ensure_ascii=False))
     if tape_producer:

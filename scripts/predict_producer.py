@@ -139,8 +139,10 @@ def main() -> None:
     acc = lambda p: float(np.mean([a == b for a, b in zip(p[has], y[has])]))  # noqa: E731
     ext = np.array([extracted[f] for f in files], dtype=object)
     print(f"tapes with a reference producer: {has.sum()} of {len(files)}")
-    print(f"tape accuracy  majority baseline: {acc(pred_major):.3f}   VLM-read majority: {acc(ext):.3f}   "
-          f"classifier: {acc(pred_model):.3f}   (classifier says other: {np.mean(pred_model == OTHER):.3f})")
+    print(
+        f"tape accuracy  majority baseline: {acc(pred_major):.3f}   VLM-read majority: {acc(ext):.3f}   "
+        f"classifier: {acc(pred_model):.3f}   (classifier says other: {np.mean(pred_model == OTHER):.3f})"
+    )
     result = {f: spelling.get(p, "") for f, p in zip(files, pred_model) if p != OTHER}
     dest = args.out / ("describe" if args.segments == "oracle" else "describe_pred")
     (dest / "producer_oof.json").write_text(json.dumps(result, ensure_ascii=False))

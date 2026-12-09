@@ -48,7 +48,9 @@ def speaker_embeddings(fe, model, clips: list[np.ndarray], batch: int = 32) -> n
     out = np.zeros((len(clips), model.config.xvector_output_dim), np.float32)
     for i in range(0, len(order), batch):
         idx = order[i : i + batch]
-        inputs = fe([clips[j] for j in idx], sampling_rate=SR, return_tensors="pt", padding=True, return_attention_mask=True)
+        inputs = fe(
+            [clips[j] for j in idx], sampling_rate=SR, return_tensors="pt", padding=True, return_attention_mask=True
+        )
         emb = model(**{k: v.to("cuda") for k, v in inputs.items()}).embeddings
         out[idx] = torch.nn.functional.normalize(emb.float(), dim=-1).cpu().numpy()
     return out
@@ -58,7 +60,13 @@ def speaker_embeddings(fe, model, clips: list[np.ndarray], batch: int = 32) -> n
 def text_embeddings(tok, model, texts: list[str], prefix: str = "passage: ", batch: int = 64) -> np.ndarray:
     out = []
     for i in range(0, len(texts), batch):
-        enc = tok([prefix + t for t in texts[i : i + batch]], padding=True, truncation=True, max_length=256, return_tensors="pt")
+        enc = tok(
+            [prefix + t for t in texts[i : i + batch]],
+            padding=True,
+            truncation=True,
+            max_length=256,
+            return_tensors="pt",
+        )
         enc = {k: v.to("cuda") for k, v in enc.items()}
         hidden = model(**enc).last_hidden_state
         mask = enc["attention_mask"].unsqueeze(-1).to(hidden.dtype)
@@ -94,9 +102,18 @@ def main() -> None:
             clip = audio[int(a * SR) : int(b * SR)]
             clips.append(clip if len(clip) >= SR // 2 else np.pad(clip, (0, SR // 2 - len(clip))))
         spk = speaker_embeddings(fe, spk_model, clips) if clips else np.zeros((0, 512), np.float32)
-        txt = text_embeddings(tok, txt_model, [r["text"] or "." for r in rows]) if rows else np.zeros((0, 768), np.float32)
-        np.savez(dest / f"{path.stem}.npz", start=np.array([r["start"] for r in rows]), end=np.array([r["end"] for r in rows]),
-                 spk=spk.astype(np.float16), txt=txt.astype(np.float16))
+        txt = (
+            text_embeddings(tok, txt_model, [r["text"] or "." for r in rows])
+            if rows
+            else np.zeros((0, 768), np.float32)
+        )
+        np.savez(
+            dest / f"{path.stem}.npz",
+            start=np.array([r["start"] for r in rows]),
+            end=np.array([r["end"] for r in rows]),
+            spk=spk.astype(np.float16),
+            txt=txt.astype(np.float16),
+        )
         print(f"[{i}/{len(todo)}] {path.stem}: {len(rows)} chunks", flush=True)
     print(f"DONE in {(time.time() - t0) / 60:.1f} min", flush=True)
 

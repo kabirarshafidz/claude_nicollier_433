@@ -30,7 +30,9 @@ from transnetv2_pytorch import TransNetV2
 WINDOW, STRIDE, MARGIN = 100, 50, 25
 
 
-def transnet_scores(model: torch.nn.Module, thumbs: np.ndarray, device: str, batch: int) -> tuple[np.ndarray, np.ndarray]:
+def transnet_scores(
+    model: torch.nn.Module, thumbs: np.ndarray, device: str, batch: int
+) -> tuple[np.ndarray, np.ndarray]:
     n = len(thumbs)
     pad_end = MARGIN + STRIDE - (n % STRIDE if n % STRIDE else STRIDE)
     frames = np.concatenate([np.repeat(thumbs[:1], MARGIN, 0), thumbs, np.repeat(thumbs[-1:], pad_end, 0)])
@@ -58,7 +60,9 @@ def main() -> None:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = TransNetV2(device=device).to(device).eval()
     # A video is complete once its _feats.npz exists (written after the thumbnails).
-    thumbs_files = sorted(p for p in frames_dir.glob("*_thumbs.npy") if (frames_dir / f"{p.name[:-11]}_feats.npz").exists())
+    thumbs_files = sorted(
+        p for p in frames_dir.glob("*_thumbs.npy") if (frames_dir / f"{p.name[:-11]}_feats.npz").exists()
+    )
     todo = [p for p in thumbs_files if args.overwrite or not (dest / f"{p.name[:-11]}.npz").exists()]
     print(f"device {device}; videos to process: {len(todo)}", flush=True)
     t0, total = time.time(), 0

@@ -101,9 +101,7 @@ def _read_csv(path: Path) -> pd.DataFrame:
                 delimiter = csv.Sniffer().sniff(sample, delimiters=",;\t").delimiter
             except csv.Error:
                 delimiter = ","
-            return pd.read_csv(
-                path, sep=delimiter, dtype=str, keep_default_na=False, encoding=encoding
-            )
+            return pd.read_csv(path, sep=delimiter, dtype=str, keep_default_na=False, encoding=encoding)
         except UnicodeDecodeError as error:
             last_error = error
     raise ValueError(f"cannot decode {path}") from last_error
@@ -158,9 +156,7 @@ def load_segments(path: str | Path) -> tuple[list[Segment], list[LabelIssue]]:
             issues.append(LabelIssue(row, f"order is not a number: {rec['order']!r}"))
         if not rec["category"]:
             issues.append(LabelIssue(row, "empty category"))
-        segments.append(
-            Segment(file_id, order, tc_in, tc_out, rec["category"], rec["desc_fr"], rec["desc_en"], row)
-        )
+        segments.append(Segment(file_id, order, tc_in, tc_out, rec["category"], rec["desc_fr"], rec["desc_en"], row))
     return segments, issues
 
 
@@ -219,9 +215,7 @@ def segments_to_seconds(segments: list[Segment], fps: float) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values(["start", "end"]).reset_index(drop=True)
 
 
-def build_reference(
-    spans: pd.DataFrame, contiguity_tol: float = 1.0, duration: float | None = None
-) -> Reference:
+def build_reference(spans: pd.DataFrame, contiguity_tol: float = 1.0, duration: float | None = None) -> Reference:
     """Ground truth boundaries from the ``start``/``end`` table of one file.
 
     Two consecutive segments separated by at most ``contiguity_tol`` seconds

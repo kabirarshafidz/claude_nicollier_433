@@ -123,13 +123,18 @@ def main() -> None:
             batch = chunks[b : b + args.batch]
             clips = [audio[int(s * SR) : int(e * SR)] for s, e in batch]
             for (s, e), (lang, prob, text) in zip(batch, transcriber(clips)):
-                rows.append({"start": round(s, 2), "end": round(e, 2), "lang": lang, "lang_prob": round(prob, 3), "text": text})
+                rows.append(
+                    {"start": round(s, 2), "end": round(e, 2), "lang": lang, "lang_prob": round(prob, 3), "text": text}
+                )
         (dest / f"{path.stem}.json").write_text(json.dumps(rows, ensure_ascii=False))
         minutes = len(audio) / SR / 60
         took = time.time() - start
         speech = sum(r["end"] - r["start"] for r in rows) / 60
-        print(f"[{i}/{len(todo)}] {path.stem}: {minutes:.1f} min audio, {speech:.1f} min speech, "
-              f"{len(rows)} chunks, {minutes * 60 / took:.0f}x real time", flush=True)
+        print(
+            f"[{i}/{len(todo)}] {path.stem}: {minutes:.1f} min audio, {speech:.1f} min speech, "
+            f"{len(rows)} chunks, {minutes * 60 / took:.0f}x real time",
+            flush=True,
+        )
     print(f"DONE in {(time.time() - t0) / 60:.1f} min", flush=True)
 
 
