@@ -94,7 +94,9 @@ def classification(table: pd.DataFrame, emb: np.ndarray, folds: dict[str, int]) 
 
     def gb_hand(tr, te):
         cols = hand_cols + zs_cols
-        model = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, class_weight="balanced", random_state=0)
+        model = HistGradientBoostingClassifier(
+            max_iter=300, learning_rate=0.05, class_weight="balanced", random_state=0
+        )
         return model.fit(t.loc[tr, cols], y[tr]).predict(t.loc[te, cols])
 
     def lr_all(tr, te):
@@ -135,17 +137,19 @@ def classification(table: pd.DataFrame, emb: np.ndarray, folds: dict[str, int]) 
         return model.predict(t[te].reset_index(drop=True), e[te], ve[te], tve[te])
 
     results, best = [], None
-    for name, fn in [("C0 majority", majority), ("C1 zero-shot SigLIP", zero_shot),
-                     ("C2 LR on SigLIP embedding", lr_emb), ("C3 GB on hand-crafted + zero-shot", gb_hand),
-                     ("C4 LR on embedding + hand-crafted", lr_all),
-                     ("C5 C4 + video context", lr_context),
-                     ("C6 C5 + speech content and speaker dynamics", lr_speech),
-                     ("C7 C6 + one content category per tape", video_smoothing),
-                     ("C8 hierarchical: cutaway + tape category (20 video features)", hierarchical),
-                     ("C9 hierarchical, tape category with embeddings",
-                      lambda tr, te: hierarchical(tr, te, video_emb=True)),
-                     ("C10 C9 + zero-shot Qwen3-VL tape category",
-                      lambda tr, te: hierarchical(tr, te, video_emb=True, vlm=True))]:
+    for name, fn in [
+        ("C0 majority", majority),
+        ("C1 zero-shot SigLIP", zero_shot),
+        ("C2 LR on SigLIP embedding", lr_emb),
+        ("C3 GB on hand-crafted + zero-shot", gb_hand),
+        ("C4 LR on embedding + hand-crafted", lr_all),
+        ("C5 C4 + video context", lr_context),
+        ("C6 C5 + speech content and speaker dynamics", lr_speech),
+        ("C7 C6 + one content category per tape", video_smoothing),
+        ("C8 hierarchical: cutaway + tape category (20 video features)", hierarchical),
+        ("C9 hierarchical, tape category with embeddings", lambda tr, te: hierarchical(tr, te, video_emb=True)),
+        ("C10 C9 + zero-shot Qwen3-VL tape category", lambda tr, te: hierarchical(tr, te, video_emb=True, vlm=True)),
+    ]:
         pred = cv(fn)
         res = {
             "method": name,
@@ -188,15 +192,17 @@ def retrieval(table: pd.DataFrame, emb: np.ndarray, texts, labels_path: str) -> 
             same = desc[order] == desc[i]
             ranks.append(int(np.argmax(same)) + 1)
         ranks = np.array(ranks)
-        out.append({
-            "queries": f"descriptions ({lang})",
-            "gallery": len(table),
-            "R@1": float((ranks <= 1).mean()),
-            "R@5": float((ranks <= 5).mean()),
-            "R@10": float((ranks <= 10).mean()),
-            "MRR": float((1 / ranks).mean()),
-            "median_rank": float(np.median(ranks)),
-        })
+        out.append(
+            {
+                "queries": f"descriptions ({lang})",
+                "gallery": len(table),
+                "R@1": float((ranks <= 1).mean()),
+                "R@5": float((ranks <= 5).mean()),
+                "R@10": float((ranks <= 10).mean()),
+                "MRR": float((1 / ranks).mean()),
+                "median_rank": float(np.median(ranks)),
+            }
+        )
     dup = pd.Series(index.loc[table["row"], "desc_en"].to_numpy()).value_counts()
     rand_r10 = float(np.mean([min(1.0, 10 * c / len(table)) for c in dup.repeat(dup).to_numpy()]))
     res = pd.DataFrame(out)
@@ -210,8 +216,12 @@ def main() -> None:
     parser.add_argument("--labels", required=True)
     parser.add_argument("--meta", required=True)
     parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--seed", type=int, default=0,
-                        help="seed of the 5-fold split; other than 0: repeated-CV check, no cache written")
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=0,
+        help="seed of the 5-fold split; other than 0: repeated-CV check, no cache written",
+    )
     args = parser.parse_args()
     videos = load_dataset(args.labels, args.meta)
     needed = ("frames/{}_feats.npz", "siglip/{}.npz", "whisper/{}.json")

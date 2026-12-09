@@ -69,8 +69,11 @@ def main() -> None:
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--kind", default=FINAL_KIND, help="boundary classifier (default: the final one)")
     parser.add_argument("--drop-groups", nargs="*", default=list(FINAL_DROP_GROUPS))
-    parser.add_argument("--evaluate-only", action="store_true",
-                        help="write results/end_to_end_<kind>.csv only (keep the catalogue, segments and models)")
+    parser.add_argument(
+        "--evaluate-only",
+        action="store_true",
+        help="write results/end_to_end_<kind>.csv only (keep the catalogue, segments and models)",
+    )
     args = parser.parse_args()
     videos = load_dataset(args.labels, args.meta)
     folds = make_folds(list(videos))
@@ -90,17 +93,24 @@ def main() -> None:
     acc = {name: ([], [], [], []) for name in ("oracle", "pred", "whole")}
     for f, v in videos.items():
         _, tvm = segment_text_embeddings(args.out, f, v.spans[["start", "end"]])
-        for name, spans in (("oracle", v.spans[["start", "end", "row", "category"]]),
-                            ("pred", spans_from_boundaries(boundaries[f], v.duration)),
-                            ("whole", pd.DataFrame({"start": [0.0], "end": [v.duration]}))):
+        for name, spans in (
+            ("oracle", v.spans[["start", "end", "row", "category"]]),
+            ("pred", spans_from_boundaries(boundaries[f], v.duration)),
+            ("whole", pd.DataFrame({"start": [0.0], "end": [v.duration]})),
+        ):
             r, e, vm = video_segment_features(args.out, f, spans, v.duration, texts)
             acc[name][0].extend(r)
             acc[name][1].append(e)
             acc[name][2].append(np.repeat(vm[None, :], len(r), axis=0))
             acc[name][3].append(np.repeat(tvm[None, :], len(r), axis=0))
-    (oracle, oracle_emb, oracle_v, oracle_tv), (pred, pred_emb, pred_v, pred_tv), (whole, whole_emb, whole_v, whole_tv) = (
+    (
+        (oracle, oracle_emb, oracle_v, oracle_tv),
+        (pred, pred_emb, pred_v, pred_tv),
+        (whole, whole_emb, whole_v, whole_tv),
+    ) = (
         (pd.DataFrame(a), np.vstack(b), np.vstack(c), np.vstack(d))
-        for a, b, c, d in (acc["oracle"], acc["pred"], acc["whole"]))
+        for a, b, c, d in (acc["oracle"], acc["pred"], acc["whole"])
+    )
     keep = ~oracle["category"].isin(RARE_CATEGORIES).to_numpy()
     classes = sorted(set(oracle.loc[keep, "category"]))
 
@@ -109,11 +119,17 @@ def main() -> None:
     for k in sorted(set(folds.values())):
         train = oracle["file_id"].map(folds).ne(k).to_numpy() & keep
         model = HierarchicalCategoryModel(tape_embeddings=True).fit(
-            oracle[train].reset_index(drop=True), oracle_emb[train], oracle_v[train], oracle_tv[train], classes)
-        for frame, emb, vemb, tvemb in ((oracle, oracle_emb, oracle_v, oracle_tv), (pred, pred_emb, pred_v, pred_tv),
-                                        (whole, whole_emb, whole_v, whole_tv)):
+            oracle[train].reset_index(drop=True), oracle_emb[train], oracle_v[train], oracle_tv[train], classes
+        )
+        for frame, emb, vemb, tvemb in (
+            (oracle, oracle_emb, oracle_v, oracle_tv),
+            (pred, pred_emb, pred_v, pred_tv),
+            (whole, whole_emb, whole_v, whole_tv),
+        ):
             test = frame["file_id"].map(folds).eq(k).to_numpy()
-            frame.loc[test, "pred"] = model.predict(frame[test].reset_index(drop=True), emb[test], vemb[test], tvemb[test])
+            frame.loc[test, "pred"] = model.predict(
+                frame[test].reset_index(drop=True), emb[test], vemb[test], tvemb[test]
+            )
 
     # 4. temporal evaluation on indexed seconds, with a bootstrap over videos
     per_video = {}
@@ -131,8 +147,11 @@ def main() -> None:
             a0 += [whole.loc[whole["file_id"] == f, "pred"].iloc[0]] * len(grid)
         if t_:
             per_video[f] = tuple(np.array(x, dtype=object) for x in (t_, a0, a1, a2))
-    names = ("E0 one segment per video", "E1 oracle segments + predicted categories",
-             "E2 predicted segments + predicted categories")
+    names = (
+        "E0 one segment per video",
+        "E1 oracle segments + predicted categories",
+        "E2 predicted segments + predicted categories",
+    )
     files = sorted(per_video)
 
     def scores(sample):
@@ -148,17 +167,27 @@ def main() -> None:
     boot = np.array([scores([files[i] for i in rng.integers(0, len(files), len(files))]) for _ in range(500)])
     rows = []
     for j, name in enumerate(names):
-        rows.append({"pipeline": name, "time_accuracy": point[j, 0], "time_macro_F1": point[j, 1],
-                     "accuracy_CI95": f"[{np.quantile(boot[:, j, 0], 0.025):.3f}, {np.quantile(boot[:, j, 0], 0.975):.3f}]",
-                     "macro_F1_CI95": f"[{np.quantile(boot[:, j, 1], 0.025):.3f}, {np.quantile(boot[:, j, 1], 0.975):.3f}]"})
+        rows.append(
+            {
+                "pipeline": name,
+                "time_accuracy": point[j, 0],
+                "time_macro_F1": point[j, 1],
+                "accuracy_CI95": f"[{np.quantile(boot[:, j, 0], 0.025):.3f}, {np.quantile(boot[:, j, 0], 0.975):.3f}]",
+                "macro_F1_CI95": f"[{np.quantile(boot[:, j, 1], 0.025):.3f}, {np.quantile(boot[:, j, 1], 0.975):.3f}]",
+            }
+        )
     res = pd.DataFrame(rows)
     truth_len = sum(len(v[0]) for v in per_video.values())
-    print(f"\nindexed hours evaluated: {truth_len / 3600:.1f}   predicted segments: {len(pred)} "
-          f"(archivists: {len(oracle)})")
+    print(
+        f"\nindexed hours evaluated: {truth_len / 3600:.1f}   predicted segments: {len(pred)} "
+        f"(archivists: {len(oracle)})"
+    )
     with pd.option_context("display.width", 250):
         print(res.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
-    print(f"P(E2 > E0) over video resamples: accuracy {(boot[:, 2, 0] > boot[:, 0, 0]).mean():.3f}, "
-          f"macro-F1 {(boot[:, 2, 1] > boot[:, 0, 1]).mean():.3f}")
+    print(
+        f"P(E2 > E0) over video resamples: accuracy {(boot[:, 2, 0] > boot[:, 0, 0]).mean():.3f}, "
+        f"macro-F1 {(boot[:, 2, 1] > boot[:, 0, 1]).mean():.3f}"
+    )
     (args.out / "results").mkdir(parents=True, exist_ok=True)
     if args.evaluate_only:
         tag = args.kind + "".join(f"+{g}" for g in sorted(set(FINAL_DROP_GROUPS) - set(args.drop_groups)))
@@ -181,10 +210,13 @@ def main() -> None:
     fit = table["label"].to_numpy() >= 0
     boundary_model = make_model(args.kind).fit(table.loc[fit, final_cols], table.loc[fit, "label"])
     cat_model = HierarchicalCategoryModel(tape_embeddings=True).fit(
-        oracle[keep].reset_index(drop=True), oracle_emb[keep], oracle_v[keep], oracle_tv[keep], classes)
+        oracle[keep].reset_index(drop=True), oracle_emb[keep], oracle_v[keep], oracle_tv[keep], classes
+    )
     (args.out / "models").mkdir(parents=True, exist_ok=True)
     with open(args.out / "models" / "boundary_model.pkl", "wb") as fh:
-        pickle.dump({"model": boundary_model, "columns": final_cols, "operating_points": result["operating_points"]}, fh)
+        pickle.dump(
+            {"model": boundary_model, "columns": final_cols, "operating_points": result["operating_points"]}, fh
+        )
     with open(args.out / "models" / "category_model.pkl", "wb") as fh:
         pickle.dump({"model": cat_model, "classes": classes}, fh)
     print("final models saved")

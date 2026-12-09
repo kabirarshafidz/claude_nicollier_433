@@ -92,8 +92,11 @@ def build_messages(img_before, img_after, speech_before, speech_after) -> list[d
         f'Speech just before the edit point: "{speech_before}"\n'
         f'Speech just after the edit point: "{speech_after}"\n' + QUESTION
     )
-    content = [{"type": "image", "image": img_before}, {"type": "image", "image": img_after},
-               {"type": "text", "text": text}]
+    content = [
+        {"type": "image", "image": img_before},
+        {"type": "image", "image": img_after},
+        {"type": "text", "text": text},
+    ]
     return [{"role": "system", "content": [{"type": "text", "text": SYSTEM}]}, {"role": "user", "content": content}]
 
 

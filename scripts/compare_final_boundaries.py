@@ -47,15 +47,30 @@ def main() -> None:
     for name, (kind, extra) in (("A", args.a), ("B", args.b)):
         used = BASE + tuple(g for g in extra.split("+") if g)
         cols = [c for g in used for c in groups[g]]
-        results[name] = run_method(f"{name}: {kind} {'+'.join(used[len(BASE):]) or 'base'} [seed {args.seed}]",
-                                   table, cols, kind, videos, folds)
+        results[name] = run_method(
+            f"{name}: {kind} {'+'.join(used[len(BASE):]) or 'base'} [seed {args.seed}]",
+            table,
+            cols,
+            kind,
+            videos,
+            folds,
+        )
     p = paired_bootstrap(results["B"]["_per_video"], results["A"]["_per_video"])
     a, b = results["A"]["F1@2s"], results["B"]["F1@2s"]
     print(f"seed {args.seed}: F1@2s A {a:.3f}  B {b:.3f}  delta {b - a:+.3f}  P(B > A) over video resamples {p:.3f}")
     (args.out / "results").mkdir(parents=True, exist_ok=True)
-    pd.DataFrame([{"seed": args.seed, "A": " ".join(args.a).strip(), "B": " ".join(args.b).strip(), "F1@2s_A": a,
-                   "F1@2s_B": b, "P_B_better": p}]).to_csv(
-        args.out / "results" / f"boundaries_paired_seed{args.seed}.csv", index=False)
+    pd.DataFrame(
+        [
+            {
+                "seed": args.seed,
+                "A": " ".join(args.a).strip(),
+                "B": " ".join(args.b).strip(),
+                "F1@2s_A": a,
+                "F1@2s_B": b,
+                "P_B_better": p,
+            }
+        ]
+    ).to_csv(args.out / "results" / f"boundaries_paired_seed{args.seed}.csv", index=False)
 
 
 if __name__ == "__main__":

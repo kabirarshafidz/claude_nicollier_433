@@ -20,7 +20,9 @@ WORK_SIZE = (96, 54)  # width, height used for the histograms
 THUMB_SIZE = (48, 27)
 
 
-def iter_frames(path: str | Path, width: int, height: int, chunk: int = 1024) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+def iter_frames(
+    path: str | Path, width: int, height: int, chunk: int = 1024
+) -> Iterator[tuple[np.ndarray, np.ndarray]]:
     """Yield ``(times, frames)`` chunks: times in seconds, frames uint8 (n, h, w, 3)."""
     with av.open(str(path), metadata_errors="replace") as container:
         stream = container.streams.video[0]
@@ -47,9 +49,7 @@ def rgb_to_hsv(rgb: np.ndarray) -> np.ndarray:
     minc = x.min(axis=-1)
     delta = maxc - minc
     safe = np.where(delta > 0, delta, 1.0)
-    h = np.where(
-        maxc == r, (g - b) / safe, np.where(maxc == g, 2.0 + (b - r) / safe, 4.0 + (r - g) / safe)
-    )
+    h = np.where(maxc == r, (g - b) / safe, np.where(maxc == g, 2.0 + (b - r) / safe, 4.0 + (r - g) / safe))
     h = np.where(delta > 0, (h / 6.0) % 1.0, 0.0)
     s = np.where(maxc > 0, delta / np.where(maxc > 0, maxc, 1.0), 0.0)
     return np.stack([h, s, maxc], axis=-1)

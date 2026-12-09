@@ -56,16 +56,25 @@ class HierarchicalCategoryModel:
         y = table["category"].to_numpy()
         self.cols = split_columns(table, classes, vlm=self.vlm)
         is_cut = y == CUTAWAY
-        self.cutaway = make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=5000, class_weight="balanced"))
+        self.cutaway = make_pipeline(
+            StandardScaler(), LogisticRegression(C=0.1, max_iter=5000, class_weight="balanced")
+        )
         self.cutaway.fit(self._segment_design(table, emb, vemb), is_cut)
         weights = np.expm1(table["duration_log"].to_numpy())
-        content = pd.DataFrame({"file_id": table["file_id"].to_numpy()[~is_cut], "category": y[~is_cut],
-                                "w": weights[~is_cut]}).groupby(["file_id", "category"])["w"].sum()
+        content = (
+            pd.DataFrame(
+                {"file_id": table["file_id"].to_numpy()[~is_cut], "category": y[~is_cut], "w": weights[~is_cut]}
+            )
+            .groupby(["file_id", "category"])["w"]
+            .sum()
+        )
         tape_label = content.groupby(level=0).idxmax().map(lambda ix: ix[1])
         tapes, x = self._tape_design(table, vemb, tvemb)
         keep = np.isin(tapes, tape_label.index)
-        self.tape = make_pipeline(StandardScaler(), LogisticRegression(
-            C=0.01 if self.tape_embeddings else 1.0, max_iter=5000, class_weight="balanced"))
+        self.tape = make_pipeline(
+            StandardScaler(),
+            LogisticRegression(C=0.01 if self.tape_embeddings else 1.0, max_iter=5000, class_weight="balanced"),
+        )
         self.tape.fit(x[keep], tape_label.loc[tapes[keep]].to_numpy())
         return self
 

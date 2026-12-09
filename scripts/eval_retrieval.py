@@ -77,7 +77,13 @@ class BM25:
 def e5(texts: list[str], prefix: str, tok, model, batch: int = 64) -> np.ndarray:
     out = []
     for i in range(0, len(texts), batch):
-        enc = tok([prefix + t for t in texts[i : i + batch]], padding=True, truncation=True, max_length=256, return_tensors="pt")
+        enc = tok(
+            [prefix + t for t in texts[i : i + batch]],
+            padding=True,
+            truncation=True,
+            max_length=256,
+            return_tensors="pt",
+        )
         enc = {k: v.to("cuda") for k, v in enc.items()}
         hidden = model(**enc).last_hidden_state
         mask = enc["attention_mask"].unsqueeze(-1).to(hidden.dtype)
@@ -95,15 +101,23 @@ def ranks_of_truth(scores: np.ndarray, desc: np.ndarray) -> np.ndarray:
 
 
 def summary(name: str, ranks: np.ndarray) -> dict:
-    return {"ranker": name, "R@1": (ranks <= 1).mean(), "R@5": (ranks <= 5).mean(), "R@10": (ranks <= 10).mean(),
-            "MRR": (1 / ranks).mean(), "median_rank": float(np.median(ranks))}
+    return {
+        "ranker": name,
+        "R@1": (ranks <= 1).mean(),
+        "R@5": (ranks <= 5).mean(),
+        "R@10": (ranks <= 10).mean(),
+        "MRR": (1 / ranks).mean(),
+        "median_rank": float(np.median(ranks)),
+    }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--labels", required=True)
     parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--generated", default="vlm_hybrid", help="generated descriptions indexed (describe/<name>.json)")
+    parser.add_argument(
+        "--generated", default="vlm_hybrid", help="generated descriptions indexed (describe/<name>.json)"
+    )
     args = parser.parse_args()
     segs = pd.read_pickle(args.out / "cache" / "segments.pkl")
     visual_emb = np.load(args.out / "cache" / "segment_emb.npy")
@@ -136,7 +150,11 @@ def main() -> None:
         docs_speech.append(tokens(" ".join(words)))
         docs_ocr.append(tokens(ocr.get(str(r), "")))
         inside = (speech_cache[f]["mid"] >= a) & (speech_cache[f]["mid"] < b)
-        m = speech_cache[f]["txt"][inside].mean(axis=0) if inside.any() else np.zeros(speech_cache[f]["txt"].shape[1], np.float32)
+        m = (
+            speech_cache[f]["txt"][inside].mean(axis=0)
+            if inside.any()
+            else np.zeros(speech_cache[f]["txt"].shape[1], np.float32)
+        )
         speech_emb.append(m / max(np.linalg.norm(m), 1e-8))
     speech_emb = np.vstack(speech_emb)
     gen_path = args.out / "describe" / f"{args.generated}.json"
@@ -148,6 +166,7 @@ def main() -> None:
     bm25 = BM25(docs)
     bm25_speech, bm25_ocr = BM25(docs_speech), BM25(docs_ocr)
     from nicollier.dataset import make_folds
+
     folds = make_folds(sorted(segs["file_id"].unique()))
     fold = segs["file_id"].map(folds).to_numpy()
     row_to_text = {int(r): i for i, r in enumerate(texts["desc_row"])}
@@ -173,7 +192,9 @@ def main() -> None:
             fused += 1.0 / (60 + pos + 1)
         results.append({"lang": lang, **summary("fusion (RRF of the three)", ranks_of_truth(fused, desc))})
         for name, bm in (("lexical, transcript only", bm25_speech), ("lexical, on-screen text only", bm25_ocr)):
-            results.append({"lang": lang, **summary(name, ranks_of_truth(np.vstack([bm.scores(tokens(d)) for d in desc]), desc))})
+            results.append(
+                {"lang": lang, **summary(name, ranks_of_truth(np.vstack([bm.scores(tokens(d)) for d in desc]), desc))}
+            )
 
         def z(x):
             return (x - x.mean(axis=1, keepdims=True)) / np.maximum(x.std(axis=1, keepdims=True), 1e-9)
@@ -194,11 +215,16 @@ def main() -> None:
         s_all = np.vstack([bm25_all.scores(tokens(d)) for d in desc])
         s_gen = np.vstack([bm25_gen.scores(tokens(d)) for d in desc])
         s_sem = q_e5 @ gen_emb.T
-        for name, sc in (("lexical, generated descriptions only", s_gen), ("semantic (E5), generated descriptions", s_sem),
-                         ("lexical, transcript + OCR + generated", s_all)):
+        for name, sc in (
+            ("lexical, generated descriptions only", s_gen),
+            ("semantic (E5), generated descriptions", s_sem),
+            ("lexical, transcript + OCR + generated", s_all),
+        ):
             results.append({"lang": lang, **summary(name, ranks_of_truth(sc, desc))})
         za, zg = z(s_all), z(s_sem)
-        grid3 = [(w1, w2, w3) for w1 in (0.0, 0.1, 0.2, 0.3, 0.5) for w2 in (0.0, 0.1, 0.3) for w3 in (0.0, 0.2, 0.5, 1.0)]
+        grid3 = [
+            (w1, w2, w3) for w1 in (0.0, 0.1, 0.2, 0.3, 0.5) for w2 in (0.0, 0.1, 0.3) for w3 in (0.0, 0.2, 0.5, 1.0)
+        ]
         mrr3 = {g: 1.0 / ranks_of_truth(za + g[0] * zv + g[1] * zs + g[2] * zg, desc) for g in grid3}
         final3, chosen3 = np.empty(len(desc)), []
         for k in sorted(set(fold)):
@@ -208,7 +234,9 @@ def main() -> None:
         results.append({"lang": lang, **summary("weighted fusion with generated (CV weights)", final3.astype(int))})
         print(f"{lang}: weights (visual, speech, generated E5) chosen per fold: {chosen3}")
     table = pd.DataFrame(results)
-    print(f"queries per language: {len(segs)}   segments with on-screen text: {sum(bool(ocr.get(str(r))) for r in segs['row'])}")
+    print(
+        f"queries per language: {len(segs)}   segments with on-screen text: {sum(bool(ocr.get(str(r))) for r in segs['row'])}"
+    )
     print(table.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
     (args.out / "results").mkdir(parents=True, exist_ok=True)
     table.to_csv(args.out / "results" / "retrieval_hybrid.csv", index=False)

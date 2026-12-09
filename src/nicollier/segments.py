@@ -50,8 +50,12 @@ def segment_text_embeddings(out: Path, file_id: str, spans: pd.DataFrame) -> tup
     rows = []
     for a, b in zip(spans["start"], spans["end"]):
         k = (mid >= a) & (mid < b)
-        rows.append(_normalize(txt[k].mean(axis=0, keepdims=True))[0] if k.any() else np.zeros(txt.shape[1], np.float32))
-    return np.vstack(rows) if rows else np.zeros((0, txt.shape[1]), np.float32), _normalize(txt.mean(axis=0, keepdims=True))[0]
+        rows.append(
+            _normalize(txt[k].mean(axis=0, keepdims=True))[0] if k.any() else np.zeros(txt.shape[1], np.float32)
+        )
+    return np.vstack(rows) if rows else np.zeros((0, txt.shape[1]), np.float32), _normalize(
+        txt.mean(axis=0, keepdims=True)
+    )[0]
 
 
 def video_segment_features(
@@ -122,17 +126,19 @@ def video_segment_features(
                 other += ov
         sims = prompt_emb @ m
         row = {"file_id": file_id, "start": a, "end": b, **{c: getattr(seg, c) for c in extra_cols}}
-        row.update({
-            "duration_log": np.log1p(dur),
-            "rel_start": a / max(duration, 1e-6),
-            "speech_frac": total_speech / dur,
-            **{f"lang_{l}": lang_time[l] / dur for l in LANGS},
-            "lang_other": other / dur,
-            "cuts_per_min": float((dist[fr] > 0.3).sum()) / dur * 60 if fr.any() else 0.0,
-            "dark_frac": float((luma[fr] < 24).mean()) if fr.any() else 0.0,
-            "luma_std_mean": float(luma_std[fr].mean()) if fr.any() else 0.0,
-            "sem_spread": float(1 - (emb[k] @ m).mean()),
-        })
+        row.update(
+            {
+                "duration_log": np.log1p(dur),
+                "rel_start": a / max(duration, 1e-6),
+                "speech_frac": total_speech / dur,
+                **{f"lang_{l}": lang_time[l] / dur for l in LANGS},
+                "lang_other": other / dur,
+                "cuts_per_min": float((dist[fr] > 0.3).sum()) / dur * 60 if fr.any() else 0.0,
+                "dark_frac": float((luma[fr] < 24).mean()) if fr.any() else 0.0,
+                "luma_std_mean": float(luma_std[fr].mean()) if fr.any() else 0.0,
+                "sem_spread": float(1 - (emb[k] @ m).mean()),
+            }
+        )
         for c in categories:
             row[f"zs_{c}"] = float(sims[prompt_cat == c].max())
         if voices is not None:
@@ -154,6 +160,8 @@ def column_sets(table: pd.DataFrame, classes: list[str], vlm: bool = False) -> t
     """Hand-crafted, zero-shot and video-context columns; the zero-shot VLM tape
     columns are part of the video context only with ``vlm`` (method C10)."""
     zs = [c for c in table.columns if c.startswith("zs_") and c[3:] in classes]
-    hand = [c for c in table.columns if c not in NON_FEATURES and not c.startswith("zs_") and not c.startswith("video_")]
+    hand = [
+        c for c in table.columns if c not in NON_FEATURES and not c.startswith("zs_") and not c.startswith("video_")
+    ]
     video = [c for c in table.columns if c.startswith("video_") and (vlm or not c.startswith(VLM_PREFIX))]
     return hand, zs, video + ["sim_to_video"]

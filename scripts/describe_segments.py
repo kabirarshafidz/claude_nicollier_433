@@ -76,7 +76,10 @@ class VLMRunner:
 
     def __call__(self, images, prompt: str, max_new_tokens: int) -> str:
         content = [{"type": "image", "image": im} for im in images] + [{"type": "text", "text": prompt}]
-        messages = [{"role": "system", "content": [{"type": "text", "text": SYSTEM}]}, {"role": "user", "content": content}]
+        messages = [
+            {"role": "system", "content": [{"type": "text", "text": SYSTEM}]},
+            {"role": "user", "content": content},
+        ]
         inputs = self.processor.apply_chat_template(
             messages, tokenize=True, add_generation_prompt=True, return_dict=True, return_tensors="pt"
         ).to("cuda")
@@ -167,9 +170,11 @@ def main() -> None:
     parser.add_argument("--labels", required=True)
     parser.add_argument("--meta", required=True)
     parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--config", required=True,
-                        choices=["nn", "ocr", "vlm_plain", "vlm_full", "vlm_no_ocr", "vlm_no_speech", "vlm_no_examples",
-                                 "vlm_fields"])
+    parser.add_argument(
+        "--config",
+        required=True,
+        choices=["nn", "ocr", "vlm_plain", "vlm_full", "vlm_no_ocr", "vlm_no_speech", "vlm_no_examples", "vlm_fields"],
+    )
     parser.add_argument("--segments", choices=["oracle", "pred"], default="oracle")
     parser.add_argument("--shard", type=int, default=0)
     parser.add_argument("--num-shards", type=int, default=1)
@@ -251,11 +256,16 @@ def main() -> None:
                 prompt = build_fields_prompt(ocr.get(key, ""), program_title, transcript, lang, cat, examples)
                 fields = parse_fields(runner(images, prompt, max_new_tokens=160))
                 frac = speech_fraction(speech_cache[f], start, end)
-                results[key] = {**compose_description(fields, lang if frac >= LANG_MIN_SPEECH else ""),
-                                "fields": fields, "lang": lang, "speech_frac": round(frac, 3)}
+                results[key] = {
+                    **compose_description(fields, lang if frac >= LANG_MIN_SPEECH else ""),
+                    "fields": fields,
+                    "lang": lang,
+                    "speech_frac": round(frac, 3),
+                }
             else:
-                prompt = build_prompt(args.config, segs.loc[i], ocr.get(key, ""), program_title, transcript, lang,
-                                      cat, examples)
+                prompt = build_prompt(
+                    args.config, segs.loc[i], ocr.get(key, ""), program_title, transcript, lang, cat, examples
+                )
                 results[key] = parse_json_answer(runner(images, prompt, max_new_tokens=200))
         if n % 25 == 0:
             out_path.write_text(json.dumps(results, ensure_ascii=False))

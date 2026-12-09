@@ -26,7 +26,7 @@ def video_context(times: np.ndarray, scores: np.ndarray, windows=WINDOWS) -> dic
         hi = np.searchsorted(t, t + w, side="right")
         mx, mean, rank = np.zeros(n), np.zeros(n), np.zeros(n)
         for i in range(n):
-            others = np.concatenate([s[lo[i]:i], s[i + 1:hi[i]]])
+            others = np.concatenate([s[lo[i] : i], s[i + 1 : hi[i]]])
             if len(others):
                 mx[i] = others.max()
                 mean[i] = others.mean()

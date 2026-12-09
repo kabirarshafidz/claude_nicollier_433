@@ -165,8 +165,11 @@ def producer_scores(reference: str, generated: str) -> tuple[bool | None, bool |
     return (same if ref else None), (same if gen else None)
 
 
-_LANG_PHRASE = re.compile(r"\s+(in|en)\s+(French|German|English|Italian|Spanish|Russian|français|allemand|anglais|"
-                          r"italien|espagnol|russe)\b", re.IGNORECASE)
+_LANG_PHRASE = re.compile(
+    r"\s+(in|en)\s+(French|German|English|Italian|Spanish|Russian|français|allemand|anglais|"
+    r"italien|espagnol|russe)\b",
+    re.IGNORECASE,
+)
 
 
 def what_part(description: str) -> str:

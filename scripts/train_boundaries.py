@@ -53,8 +53,14 @@ from nicollier.metrics import Counts, evaluate_boundaries
 TRAIN_TOL = 2.0
 EVAL_TOLS = (1.0, 2.0, 5.0)
 GAPS = (1.0, 3.0, 10.0)
-LOG_COLUMNS = ("temp_shot_before", "temp_shot_after", "temp_time_from_start", "temp_time_to_end",
-               "audio_silence_gap", "temp_cut_density_60s")
+LOG_COLUMNS = (
+    "temp_shot_before",
+    "temp_shot_after",
+    "temp_time_from_start",
+    "temp_time_to_end",
+    "audio_silence_gap",
+    "temp_cut_density_60s",
+)
 
 
 def build_table(args, videos) -> pd.DataFrame:
@@ -82,8 +88,14 @@ def build_table(args, videos) -> pd.DataFrame:
 
 def _gb_slow(seed: int = 0, max_features: float = 1.0, class_weight=None):
     return HistGradientBoostingClassifier(
-        max_iter=800, learning_rate=0.03, max_leaf_nodes=15, min_samples_leaf=100, l2_regularization=1.0,
-        max_features=max_features, random_state=seed, class_weight=class_weight,
+        max_iter=800,
+        learning_rate=0.03,
+        max_leaf_nodes=15,
+        min_samples_leaf=100,
+        l2_regularization=1.0,
+        max_features=max_features,
+        random_state=seed,
+        class_weight=class_weight,
     )
 
 
@@ -94,10 +106,15 @@ def make_model(kind: str):
     GB-bag: mean of 5 GB-slow-mf with different seeds.
     LR-bal and GB-bag-bal: LR and GB-bag with class_weight="balanced" (class weighting check)."""
     if kind == "LR":
-        return make_pipeline(SimpleImputer(strategy="median"), StandardScaler(), LogisticRegression(C=1.0, max_iter=3000))
+        return make_pipeline(
+            SimpleImputer(strategy="median"), StandardScaler(), LogisticRegression(C=1.0, max_iter=3000)
+        )
     if kind == "LR-bal":
-        return make_pipeline(SimpleImputer(strategy="median"), StandardScaler(),
-                             LogisticRegression(C=1.0, max_iter=3000, class_weight="balanced"))
+        return make_pipeline(
+            SimpleImputer(strategy="median"),
+            StandardScaler(),
+            LogisticRegression(C=1.0, max_iter=3000, class_weight="balanced"),
+        )
     if kind == "GB-slow":
         return _gb_slow()
     if kind == "GB-slow-mf":
@@ -203,7 +220,10 @@ def evaluate_scores(name, table, videos, fold_scores, start):
     out["operating_points"] = chosen
     out["_per_video"] = per_video
     out["_predictions"] = predictions
-    print(f"  {name:38s} F1@1s={out['F1@1s']:.3f}  F1@2s={out['F1@2s']:.3f}  F1@5s={out['F1@5s']:.3f}  ({time.time() - start:.0f} s)", flush=True)
+    print(
+        f"  {name:38s} F1@1s={out['F1@1s']:.3f}  F1@2s={out['F1@2s']:.3f}  F1@5s={out['F1@5s']:.3f}  ({time.time() - start:.0f} s)",
+        flush=True,
+    )
     return out
 
 
@@ -274,25 +294,36 @@ def main() -> None:
     columns = [c for c in table.columns if c not in ("file_id", "time", "label")]
     n_req = sum(len(v.reference.required) for v in videos.values())
     total_min = sum(v.duration for v in videos.values()) / 60
-    print(f"candidates: {len(table)} ({len(table) / total_min:.1f}/min)   positives: {(table['label'] == 1).sum()} "
-          f"of {n_req} required boundaries   excluded: {(table['label'] == -1).sum()}   features: {len(columns)}")
+    print(
+        f"candidates: {len(table)} ({len(table) / total_min:.1f}/min)   positives: {(table['label'] == 1).sum()} "
+        f"of {n_req} required boundaries   excluded: {(table['label'] == -1).sum()}   features: {len(columns)}"
+    )
     for tol in EVAL_TOLS:
-        c = sum((evaluate_boundaries(table.loc[table["file_id"] == f, "time"].to_numpy(), v.reference, tol=tol)
-                 for f, v in videos.items()), Counts(0, 0, 0))
+        c = sum(
+            (
+                evaluate_boundaries(table.loc[table["file_id"] == f, "time"].to_numpy(), v.reference, tol=tol)
+                for f, v in videos.items()
+            ),
+            Counts(0, 0, 0),
+        )
         print(f"candidate recall@{tol:g}s (ceiling): {c.recall:.3f}")
     if args.features_only:
         return
 
     results = [
         run_method("B3 TransNetV2 peaks", table, columns, None, videos, folds, score_column="cut_transnet"),
-        run_method("B4 SigLIP change 15 s (unsupervised)", table, columns, None, videos, folds, score_column="sem_change_15s"),
+        run_method(
+            "B4 SigLIP change 15 s (unsupervised)", table, columns, None, videos, folds, score_column="sem_change_15s"
+        ),
         run_method("LR all features", table, columns, "LR", videos, folds),
         run_method("GB all features", table, columns, "GB", videos, folds),
     ]
     if args.ablation:
         groups = feature_groups(columns)
         for g, cols in groups.items():
-            results.append(run_method(f"GB without {g}", table, [c for c in columns if c not in cols], "GB", videos, folds))
+            results.append(
+                run_method(f"GB without {g}", table, [c for c in columns if c not in cols], "GB", videos, folds)
+            )
         for g, cols in groups.items():
             results.append(run_method(f"GB only {g}", table, cols, "GB", videos, folds))
 

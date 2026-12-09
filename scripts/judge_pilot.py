@@ -55,8 +55,10 @@ def select(args) -> None:
     np.save(dest / "rows.npy", keep)
     np.save(dest / "oof.npy", oof)
     lab = y[keep]
-    print(f"pilot: {fold_of[pilot].size} candidates in {len(set(table['file_id'].iloc[pilot]))} videos, kept {len(keep)} "
-          f"(positives {(lab == 1).sum()} of {(y[pilot] == 1).sum()}, excluded {(lab == -1).sum()})")
+    print(
+        f"pilot: {fold_of[pilot].size} candidates in {len(set(table['file_id'].iloc[pilot]))} videos, kept {len(keep)} "
+        f"(positives {(lab == 1).sum()} of {(y[pilot] == 1).sum()}, excluded {(lab == -1).sum()})"
+    )
 
 
 def analyze(args) -> None:
@@ -83,21 +85,31 @@ def analyze(args) -> None:
         test = (sub["file_id"] == f).to_numpy()
         both[test] = LogisticRegression().fit(X[~test], y[~test]).predict_proba(X[test])[:, 1]
     print(f"judged {len(sub)} candidates in {sub['file_id'].nunique()} videos, positives {int(y.sum())}")
-    for name, s in (("classifier (OOF)", sub["gb"]), ("judge alone", sub["judge"]), ("both (LR, leave-video-out)", both)):
+    for name, s in (
+        ("classifier (OOF)", sub["gb"]),
+        ("judge alone", sub["judge"]),
+        ("both (LR, leave-video-out)", both),
+    ):
         print(f"  {name:28s} AUC {roc_auc_score(y, s):.3f}   AP {average_precision_score(y, s):.3f}")
-    print(f"  judge log-odds: mean on positives {sub['judge'][y == 1].mean():+.2f}, negatives {sub['judge'][y == 0].mean():+.2f}")
+    print(
+        f"  judge log-odds: mean on positives {sub['judge'][y == 1].mean():+.2f}, negatives {sub['judge'][y == 0].mean():+.2f}"
+    )
     # fixed mixtures (no fitting): does any weight on the judge help the classifier's ranking?
     z = (sub["judge"] - sub["judge"].mean()) / sub["judge"].std()
     zg = (gb_logit - gb_logit.mean()) / gb_logit.std()
     for w in (0.0, 0.1, 0.2, 0.35, 0.5):
         s = zg + w * z
-        print(f"  classifier + {w:.2f} x judge (standardized)  AUC {roc_auc_score(y, s):.3f}   AP {average_precision_score(y, s):.3f}")
+        print(
+            f"  classifier + {w:.2f} x judge (standardized)  AUC {roc_auc_score(y, s):.3f}   AP {average_precision_score(y, s):.3f}"
+        )
     # where the classifier hesitates (middle third of its scores), does the judge separate?
     q1, q2 = np.quantile(sub["gb"], [1 / 3, 2 / 3])
     mid = ((sub["gb"] >= q1) & (sub["gb"] <= q2)).to_numpy()
     if 0 < y[mid].sum() < mid.sum():
-        print(f"  middle third ({mid.sum()} candidates, {int(y[mid].sum())} positives): classifier AUC "
-              f"{roc_auc_score(y[mid], sub['gb'][mid]):.3f}, judge AUC {roc_auc_score(y[mid], sub['judge'][mid]):.3f}")
+        print(
+            f"  middle third ({mid.sum()} candidates, {int(y[mid].sum())} positives): classifier AUC "
+            f"{roc_auc_score(y[mid], sub['gb'][mid]):.3f}, judge AUC {roc_auc_score(y[mid], sub['judge'][mid]):.3f}"
+        )
 
 
 def main() -> None:

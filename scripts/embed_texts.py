@@ -25,7 +25,9 @@ MODEL = "google/siglip2-so400m-patch16-256"
 def embed(model, processor, texts: list[str], device: str, batch: int = 64) -> np.ndarray:
     out = []
     for i in range(0, len(texts), batch):
-        enc = processor(text=texts[i : i + batch], padding="max_length", max_length=64, truncation=True, return_tensors="pt")
+        enc = processor(
+            text=texts[i : i + batch], padding="max_length", max_length=64, truncation=True, return_tensors="pt"
+        )
         enc = {k: v.to(device) for k, v in enc.items()}
         feats = model.get_text_features(**enc)
         if not isinstance(feats, torch.Tensor):
@@ -41,7 +43,9 @@ def main() -> None:
     args = parser.parse_args()
     device = "cuda" if torch.cuda.is_available() else "cpu"
     processor = AutoProcessor.from_pretrained(MODEL)
-    model = AutoModel.from_pretrained(MODEL, dtype=torch.float16 if device == "cuda" else torch.float32).to(device).eval()
+    model = (
+        AutoModel.from_pretrained(MODEL, dtype=torch.float16 if device == "cuda" else torch.float32).to(device).eval()
+    )
 
     prompts = all_prompts()
     table = read_label_table(args.labels)

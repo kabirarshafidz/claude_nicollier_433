@@ -28,8 +28,12 @@ from nicollier.boundary_features import feature_groups  # noqa: E402
 from nicollier.dataset import load_dataset, make_folds  # noqa: E402
 
 BASE = ("cut", "color", "sem", "concept", "audio", "speaker", "topic", "caption")
-STEPS = (("base (round 3, no temporal)", ()), ("+ novelty", ("novelty",)), ("+ novelty + face", ("novelty", "face")),
-         ("+ novelty + face + audio events", ("novelty", "face", "aevent")))
+STEPS = (
+    ("base (round 3, no temporal)", ()),
+    ("+ novelty", ("novelty",)),
+    ("+ novelty + face", ("novelty", "face")),
+    ("+ novelty + face + audio events", ("novelty", "face", "aevent")),
+)
 
 
 def main() -> None:
@@ -39,11 +43,20 @@ def main() -> None:
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--kind", default="GB-slow")
-    parser.add_argument("--mode", choices=["forward", "drop", "base"], default="forward",
-                        help="forward: add the new groups; drop: remove each base group in turn; base: base set only")
+    parser.add_argument(
+        "--mode",
+        choices=["forward", "drop", "base"],
+        default="forward",
+        help="forward: add the new groups; drop: remove each base group in turn; base: base set only",
+    )
     parser.add_argument("--extra", nargs="*", default=[], help="groups added to the base set in every run")
-    parser.add_argument("--gaps", nargs="*", type=float, default=None,
-                        help="candidate minimum gaps of the operating-point search (default: train_boundaries.GAPS)")
+    parser.add_argument(
+        "--gaps",
+        nargs="*",
+        type=float,
+        default=None,
+        help="candidate minimum gaps of the operating-point search (default: train_boundaries.GAPS)",
+    )
     args = parser.parse_args()
     if args.gaps:
         train_boundaries.GAPS = tuple(args.gaps)
@@ -64,10 +77,21 @@ def main() -> None:
         cols = [c for g in used for c in groups.get(g, [])]
         r = run_method(f"{name} [seed {args.seed}]", table, cols, args.kind, videos, folds)
         types = boundary_types(videos, r["_predictions"])["recall@2s"].to_dict()
-        rows.append({"features": name, "kind": args.kind, "seed": args.seed, "n_features": len(cols), "F1@1s": r["F1@1s"],
-                     "F1@2s": r["F1@2s"], "F1@5s": r["F1@5s"], "P@2s": r["P@2s"], "R@2s": r["R@2s"],
-                     "recall_same_category": types.get("same content category"),
-                     "recall_cutaway_other": types.get("cutaway <-> other")})
+        rows.append(
+            {
+                "features": name,
+                "kind": args.kind,
+                "seed": args.seed,
+                "n_features": len(cols),
+                "F1@1s": r["F1@1s"],
+                "F1@2s": r["F1@2s"],
+                "F1@5s": r["F1@5s"],
+                "P@2s": r["P@2s"],
+                "R@2s": r["R@2s"],
+                "recall_same_category": types.get("same content category"),
+                "recall_cutaway_other": types.get("cutaway <-> other"),
+            }
+        )
     res = pd.DataFrame(rows)
     (args.out / "results").mkdir(parents=True, exist_ok=True)
     suffix = {"forward": "", "drop": "_drop", "base": "_base"}[args.mode]

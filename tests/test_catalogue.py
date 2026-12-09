@@ -5,8 +5,14 @@ from nicollier.timecode import parse_timecode
 
 
 def test_catalogue_format():
-    pred = pd.DataFrame({"file_id": ["10", "10", "2"], "start": [0.0, 60.0, 0.0], "end": [60.0, 120.0, 30.0],
-                         "pred": ["Plan de coupe", "Programme", "Programme"]})
+    pred = pd.DataFrame(
+        {
+            "file_id": ["10", "10", "2"],
+            "start": [0.0, 60.0, 0.0],
+            "end": [60.0, 120.0, 30.0],
+            "pred": ["Plan de coupe", "Programme", "Programme"],
+        }
+    )
     table = catalogue_table(pred, {"10": 30000 / 1001, "2": 25.0}, {segment_key("10", 2): {"en": "E", "fr": "F"}})
     assert list(table["fichier"]) == [2, 10, 10]
     assert list(table["ordre"]) == [1, 1, 2]
