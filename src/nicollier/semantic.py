@@ -132,3 +132,54 @@ def embed_e5(texts: Sequence[str], device: str | None = None, batch: int = 64) -
             pooled = (hidden * mask).sum(1) / mask.sum(1).clamp(min=1)
             out.append(torch.nn.functional.normalize(pooled, dim=-1).cpu().numpy())
     return np.concatenate(out) if out else np.zeros((0, model.config.hidden_size))
+
+
+# Second text encoder, for a robustness check only: does the ranking of the configurations depend on E5?
+# The SigLIP 2 text tower is already in the team cache (scripts/embed_texts.py). It was trained for
+# image-text matching, not for text similarity, so its absolute scores are not comparable with E5's:
+# only the ranking and the sign of paired differences are meaningful.
+SIGLIP_MODEL = "google/siglip2-so400m-patch16-256"
+SIGLIP_MAX_TOKENS = 64
+
+
+@lru_cache(maxsize=1)
+def _load_siglip2(device: str):
+    import torch
+    from transformers import AutoModel, AutoProcessor
+
+    processor = AutoProcessor.from_pretrained(SIGLIP_MODEL)
+    model = AutoModel.from_pretrained(SIGLIP_MODEL, dtype=torch.float32).to(device).eval()
+    return processor, model
+
+
+def embed_siglip2(texts: Sequence[str], device: str | None = None, batch: int = 64) -> np.ndarray:
+    """L2-normalized SigLIP 2 text embeddings, encoded as in scripts/embed_texts.py (needs torch, transformers)."""
+    import torch
+
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    processor, model = _load_siglip2(device)
+    out = []
+    with torch.inference_mode():
+        for i in range(0, len(texts), batch):
+            chunk = [str(t) for t in texts[i : i + batch]]
+            enc = processor(
+                text=chunk, padding="max_length", max_length=SIGLIP_MAX_TOKENS, truncation=True, return_tensors="pt"
+            )
+            enc = {k: v.to(device) for k, v in enc.items()}
+            feats = model.get_text_features(**enc)
+            if not isinstance(feats, torch.Tensor):
+                feats = feats.pooler_output
+            out.append(torch.nn.functional.normalize(feats.float(), dim=-1).cpu().numpy())
+    if not out:
+        return np.zeros((0, model.config.text_config.hidden_size), dtype=np.float32)
+    return np.concatenate(out).astype(np.float32)
+
+
+EMBEDDERS: dict[str, Embedder] = {"e5": embed_e5, "siglip2": embed_siglip2}
+
+
+def get_embedder(name: str) -> Embedder:
+    """The text embedder registered under ``name`` (``e5`` or ``siglip2``)."""
+    if name not in EMBEDDERS:
+        raise ValueError(f"unknown text model {name!r}; choose one of {sorted(EMBEDDERS)}")
+    return EMBEDDERS[name]
