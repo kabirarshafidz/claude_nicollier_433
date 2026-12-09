@@ -1,0 +1,21 @@
+% Leave-one-group-out ablation of the final model (GB-bag, base + judge): change of F1 at 2 s when one
+% feature group is removed, mean and standard deviation over CV seeds 0 to 4.
+% Source: results/ablation_summary.csv (slurm/ablation.sbatch, scripts/summarize_ablation.py).
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=4.6cm,
+  symbolic y coords={color,topic,judge,caption,audio,cut,concept,speaker,sem}, ytick=data,
+  y tick label style={font=\scriptsize}, scaled x ticks=false,
+  xticklabel style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/precision=2},
+  xlabel={change of F1 at 2\,s when the group is removed}, xlabel style={font=\scriptsize},
+  xmin=-0.05, xmax=0.01, enlarge y limits=0.08,
+  extra x ticks={0}, extra x tick labels={}, extra x tick style={grid=major, grid style={dashed, gray}},
+]
+\addplot[only marks, mark=*, mark size=1.5pt, black, error bars/.cd, x dir=both, x explicit,
+  error mark options={black, rotate=90, mark size=2pt}] coordinates {
+  (-0.0054,color) +- (0.0098,0) (-0.0078,topic) +- (0.0074,0) (-0.0107,judge) +- (0.0066,0)
+  (-0.0112,caption) +- (0.0052,0) (-0.0155,audio) +- (0.0150,0) (-0.0159,cut) +- (0.0072,0)
+  (-0.0214,concept) +- (0.0101,0) (-0.0230,speaker) +- (0.0090,0) (-0.0380,sem) +- (0.0068,0)
+};
+\end{axis}
+\end{tikzpicture}

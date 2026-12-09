@@ -1,0 +1,10 @@
+% Preview of the figures in the two-column format of the report: compile this file alone.
+\documentclass[10pt,conference,compsocconf]{IEEEtran}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{figure}[t]\centering\input{fig_models}\caption{Boundary classifiers.}\end{figure}
+\begin{figure}[t]\centering\input{fig_train_val}\caption{Training, validation and test.}\end{figure}
+\begin{figure}[t]\centering\input{fig_ablation}\caption{Leave-one-group-out ablation.}\end{figure}
+\begin{figure}[t]\centering\input{fig_end_to_end}\caption{Categories over indexed time.}\end{figure}
+\end{document}

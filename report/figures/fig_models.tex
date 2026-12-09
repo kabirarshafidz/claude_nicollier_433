@@ -1,0 +1,27 @@
+% Boundary classifiers: F1 at 2 s on each of the five CV splits (seeds 0 to 4), base features + judge.
+% Source: results/feature_sets_base_<kind>+judge_seed<s>.csv (slurm/model_comparison.sbatch,
+% slurm/class_weighting.sbatch); means in results/model_comparison.csv and class_weighting.csv.
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=4.2cm,
+  symbolic x coords={LR-bal,LR,GB-bag-bal,GB,GB-slow,GB-bag},
+  xtick=data, x tick label style={font=\scriptsize},
+  ylabel={F1 at 2\,s}, ylabel style={font=\scriptsize}, yticklabel style={font=\scriptsize},
+  ymin=0.37, ymax=0.49, enlarge x limits=0.1,
+  legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south, draw=none, legend columns=2},
+]
+\addplot[only marks, mark=o, mark size=1.5pt, gray] coordinates {
+  (LR-bal,0.3902) (LR-bal,0.3938) (LR-bal,0.4004) (LR-bal,0.3857) (LR-bal,0.3848)
+  (LR,0.4139) (LR,0.3993) (LR,0.4096) (LR,0.3984) (LR,0.4039)
+  (GB-bag-bal,0.4188) (GB-bag-bal,0.4434) (GB-bag-bal,0.4400) (GB-bag-bal,0.4055) (GB-bag-bal,0.4354)
+  (GB,0.4318) (GB,0.4355) (GB,0.4617) (GB,0.4435) (GB,0.4581)
+  (GB-slow,0.4513) (GB-slow,0.4553) (GB-slow,0.4650) (GB-slow,0.4570) (GB-slow,0.4613)
+  (GB-bag,0.4479) (GB-bag,0.4691) (GB-bag,0.4740) (GB-bag,0.4610) (GB-bag,0.4796)
+};
+\addlegendentry{one CV split}
+\addplot[only marks, mark=-, mark size=6pt, very thick, black] coordinates {
+  (LR-bal,0.391) (LR,0.405) (GB-bag-bal,0.429) (GB,0.446) (GB-slow,0.458) (GB-bag,0.466)
+};
+\addlegendentry{mean}
+\end{axis}
+\end{tikzpicture}
