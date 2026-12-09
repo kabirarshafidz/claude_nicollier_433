@@ -1,0 +1,18 @@
+% Training, validation (inner out-of-fold) and test F1 at 2 s, mean over CV seeds 0 to 4.
+% Source: results/train_vs_validation.csv (slurm/train_vs_validation.sbatch, scripts/summarize_train_val.py).
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=4.2cm, ybar, bar width=5pt,
+  symbolic x coords={LR,GB,GB-slow,GB-bag}, xtick=data, x tick label style={font=\scriptsize},
+  ylabel={F1 at 2\,s}, ylabel style={font=\scriptsize}, yticklabel style={font=\scriptsize},
+  ymin=0, ymax=0.85, enlarge x limits=0.18,
+  legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south, draw=none, legend columns=3},
+]
+\addplot[fill=gray!80, draw=black] coordinates {(LR,0.455) (GB,0.776) (GB-slow,0.725) (GB-bag,0.738)};
+\addlegendentry{train}
+\addplot[fill=gray!40, draw=black] coordinates {(LR,0.385) (GB,0.412) (GB-slow,0.424) (GB-bag,0.440)};
+\addlegendentry{validation}
+\addplot[fill=white, draw=black] coordinates {(LR,0.405) (GB,0.446) (GB-slow,0.458) (GB-bag,0.466)};
+\addlegendentry{test}
+\end{axis}
+\end{tikzpicture}

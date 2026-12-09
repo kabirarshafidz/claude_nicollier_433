@@ -1,0 +1,25 @@
+% Categories over indexed time: one segment per video (E0), archivists' segments (E1) and predicted
+% segments (E2, full pipeline), with 95 % bootstrap intervals over videos.
+% Source: results/end_to_end.csv (scripts/pipeline_e2e.py, step 5 of slurm/reproduce.sbatch).
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=4.2cm, ybar, bar width=7pt,
+  symbolic x coords={E0,E1,E2}, xtick=data,
+  x tick label style={font=\scriptsize, align=center},
+  xticklabels={{E0: one segment\\per video}, {E1: archivists'\\segments}, {E2: predicted\\segments}},
+  ylabel={score}, ylabel style={font=\scriptsize}, yticklabel style={font=\scriptsize},
+  ymin=0.5, ymax=1.0, enlarge x limits=0.25,
+  legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south, draw=none, legend columns=2},
+]
+\addplot[fill=gray!60, draw=black, error bars/.cd, y dir=both, y explicit,
+  error bar style={black, thin, fill=none}] coordinates {
+  (E0,0.840) += (0,0.074) -= (0,0.096) (E1,0.861) += (0,0.071) -= (0,0.087) (E2,0.856) += (0,0.072) -= (0,0.088)
+};
+\addlegendentry{accuracy}
+\addplot[fill=white, draw=black, error bars/.cd, y dir=both, y explicit,
+  error bar style={black, thin, fill=none}] coordinates {
+  (E0,0.721) += (0,0.097) -= (0,0.162) (E1,0.774) += (0,0.094) -= (0,0.152) (E2,0.762) += (0,0.093) -= (0,0.152)
+};
+\addlegendentry{macro-F1}
+\end{axis}
+\end{tikzpicture}
