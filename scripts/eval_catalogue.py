@@ -10,11 +10,14 @@ the predicted segments (nn.json) gives the end-to-end baseline.
 
 With --semantic, also the multilingual-E5 similarity of eval_descriptions.py
 (sem, sem_shuf, sem_resc per language; shuffled references come from other
-videos; needs torch and transformers: run on Kuma).
+videos; needs torch and transformers: run on Kuma). --text-model siglip2
+uses the SigLIP 2 text encoder instead (robustness check) and writes
+catalogue_descriptions_siglip2.csv.
 
 Usage:
     python scripts/eval_catalogue.py --labels data/Indexation_selection.csv \
-        --meta outputs/video_meta.csv --out outputs [--configs nn vlm_hybrid] [--semantic] [--results DIR]
+        --meta outputs/video_meta.csv --out outputs [--configs nn vlm_hybrid] [--semantic] [--text-model e5] \
+        [--results DIR]
 Prints aggregate numbers only.
 """
 
@@ -32,7 +35,7 @@ from nicollier.dataset import load_dataset
 from nicollier.describe import language_mentioned, producer_scores, title_correct, title_found, year_scores
 from nicollier.labels import read_label_table
 from nicollier.prompts import RARE_CATEGORIES
-from nicollier.semantic import embed_e5, pair_similarities, summarize
+from nicollier.semantic import EMBEDDERS, get_embedder, pair_similarities, summarize
 
 
 def rate(items):
@@ -47,6 +50,8 @@ def main() -> None:
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--configs", nargs="+", default=["nn", "vlm_fields_producer", "vlm_hybrid"])
     parser.add_argument("--semantic", action="store_true", help="add the E5 semantic similarity columns")
+    parser.add_argument("--text-model", choices=sorted(EMBEDDERS), default="e5",
+                        help="text encoder of --semantic (default e5; other models add a suffix to the CSV name)")
     parser.add_argument("--results", type=Path, help="folder of the result CSV (default: <out>/results)")
     args = parser.parse_args()
     results = args.results or args.out / "results"
@@ -66,7 +71,8 @@ def main() -> None:
             groups.append(f)
     ref_en = [str(index.loc[r, "desc_en"]) for r, _ in pairs]
     ref_fr = [str(index.loc[r, "desc_fr"]) for r, _ in pairs]
-    ref_emb = {"en": embed_e5(ref_en), "fr": embed_e5(ref_fr)} if args.semantic else {}
+    embed = get_embedder(args.text_model)
+    ref_emb = {"en": embed(ref_en), "fr": embed(ref_fr)} if args.semantic else {}
     rows = []
     for config in args.configs:
         path = args.out / "describe_pred" / f"{config}.json"
@@ -88,7 +94,7 @@ def main() -> None:
             "producer_recall": rate(p[0] for p in prods), "producer_precision": rate(p[1] for p in prods),
         }
         for lang, hyp in (("en", hyp_en), ("fr", hyp_fr)) if args.semantic else ():
-            sim, shuf = pair_similarities(embed_e5(hyp), ref_emb[lang], groups)
+            sim, shuf = pair_similarities(embed(hyp), ref_emb[lang], groups)
             row.update({k.replace("sem", f"sem_{lang}", 1): v for k, v in summarize(sim, shuf).items()})
         rows.append(row)
     table = pd.DataFrame(rows)
@@ -96,7 +102,8 @@ def main() -> None:
     with pd.option_context("display.width", 250):
         print(table.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
     results.mkdir(parents=True, exist_ok=True)
-    table.to_csv(results / "catalogue_descriptions.csv", index=False)
+    suffix = "" if args.text_model == "e5" else f"_{args.text_model}"
+    table.to_csv(results / f"catalogue_descriptions{suffix}.csv", index=False)
 
 
 if __name__ == "__main__":

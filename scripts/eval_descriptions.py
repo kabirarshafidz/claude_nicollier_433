@@ -16,13 +16,15 @@ Metrics, on the segments described by every configuration:
                    another video (sem_shuf), and the rescaled score
                    (sem - sem_shuf) / (1 - sem_shuf), see nicollier.semantic
                    (needs torch and transformers: run on Kuma)
+                   --text-model siglip2 uses the SigLIP 2 text encoder instead
+                   (robustness check) and writes descriptions_siglip2.csv
 
 Prints aggregate numbers only. Always pass --configs: describe/ also holds
 files that are not description configurations (producer_oof.json).
 
 Usage:
     python scripts/eval_descriptions.py --labels data/Indexation_selection.csv --out outputs \
-        [--configs nn vlm_plain vlm_full] [--paired A B] [--semantic] [--results DIR]
+        [--configs nn vlm_plain vlm_full] [--paired A B] [--semantic] [--text-model e5] [--results DIR]
 """
 
 from __future__ import annotations
@@ -39,7 +41,7 @@ import sacrebleu
 from nicollier.describe import language_mentioned, producer_scores, title_correct, title_found, year_scores
 from nicollier.labels import read_label_table
 from nicollier.prompts import RARE_CATEGORIES
-from nicollier.semantic import embed_e5, pair_similarities, summarize
+from nicollier.semantic import EMBEDDERS, embed_e5, get_embedder, pair_similarities, summarize
 
 
 def main() -> None:
@@ -50,6 +52,8 @@ def main() -> None:
     parser.add_argument("--paired", nargs=2, metavar=("A", "B"),
                         help="paired bootstrap over videos of configuration B against A")
     parser.add_argument("--semantic", action="store_true", help="add the E5 semantic similarity columns")
+    parser.add_argument("--text-model", choices=sorted(EMBEDDERS), default="e5",
+                        help="text encoder of --semantic (default e5; other models add a suffix to the CSV name)")
     parser.add_argument("--results", type=Path, help="folder of the result CSV (default: <out>/results)")
     args = parser.parse_args()
     results = args.results or args.out / "results"
@@ -65,7 +69,7 @@ def main() -> None:
         return
     common = sorted(set.intersection(*(set(v) for v in outputs.values())), key=int)
     print(f"configurations: {sorted(outputs)}   segments described by all: {len(common)}")
-    sem = semantic_similarities(outputs, common, index) if args.semantic else {}
+    sem = semantic_similarities(outputs, common, index, get_embedder(args.text_model)) if args.semantic else {}
     rows = []
     for config, desc in sorted(outputs.items()):
         hyp_en = [desc[r]["en"] for r in common]
@@ -109,20 +113,21 @@ def main() -> None:
     cats = index.loc[[int(r) for r in common], "category"]
     print("segments by category:", cats.value_counts().to_dict(), " rare:", int(cats.isin(RARE_CATEGORIES).sum()))
     results.mkdir(parents=True, exist_ok=True)
-    table.to_csv(results / "descriptions.csv", index=False)
+    suffix = "" if args.text_model == "e5" else f"_{args.text_model}"
+    table.to_csv(results / f"descriptions{suffix}.csv", index=False)
     if args.paired:
         paired_bootstrap(args.paired, outputs, common, index, sem=sem)
 
 
-def semantic_similarities(outputs: dict, common: list[str], index) -> dict[str, dict[str, tuple]]:
+def semantic_similarities(outputs: dict, common: list[str], index, embed=embed_e5) -> dict[str, dict[str, tuple]]:
     """Per configuration and language, the per-segment cosines with the own reference and with the
     reference of a segment of another video (nicollier.semantic). References are embedded once."""
     groups = [index.loc[int(r), "file_id"] for r in common]
     sims: dict[str, dict[str, tuple]] = defaultdict(dict)
     for lang in ("en", "fr"):
-        ref_emb = embed_e5([index.loc[int(r), f"desc_{lang}"] for r in common])
+        ref_emb = embed([index.loc[int(r), f"desc_{lang}"] for r in common])
         for config, desc in sorted(outputs.items()):
-            hyp_emb = embed_e5([desc[r][lang] for r in common])
+            hyp_emb = embed([desc[r][lang] for r in common])
             sims[config][lang] = pair_similarities(hyp_emb, ref_emb, groups)
     return sims
 
