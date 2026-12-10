@@ -275,87 +275,197 @@ other folds.
 % ---------------------------------------------------------------------------
 \section{Results}
 \label{sec:results}
-% Budget: 2.6 columns, figures and tables included. Each subsection answers
-% one criticism of the project 1 reviews (given in the comment).
+% Each subsection answers one criticism of the project 1 reviews (in the
+% comment). Sources of the numbers: users/rafoul/repro/results (baselines,
+% categories, end to end, descriptions), users/vallbona/out/results (model
+% comparison, class weighting, train vs validation), users/kabira/out/results
+% (nested selection, ablation, SigLIP 2 semantic metric).
 
 \subsection{Boundaries: baselines and models}
 % Project 1: "methods described but never compared empirically".
-\plan{Table~\ref{tab:boundaries}: every baseline and model, F1 at 1, 2 and
-5\,s, mean and standard deviation over the five splits.
-Figure~\ref{fig:models}: per split. GB-bag 0.466, GB-slow 0.458, GB 0.446,
-LR 0.405; B4 0.259.}
+Table~\ref{tab:boundaries} compares every method under the same protocol.
+Cut detectors alone are weak: the best one, B1, reaches an F1 of 0.216 at
+2\,s, because most cuts are not boundaries (precision 0.23), and the uniform
+grid B0 gives the chance level (0.019). The unsupervised SigLIP~2 change
+over 15\,s (B4) is the strongest baseline (0.259): a change of what is shown
+is a better cue than a change of shot. Learning on the candidates raises the
+F1 to 0.405 with LR and to 0.466 with GB-bag, far above the 95\,\% bootstrap
+interval of B4 on the first split, [0.18, 0.34]; GB-bag is also the best at
+1 and 5\,s. It finds about half of the boundaries (recall 0.49, for a
+candidate ceiling of 0.925), and about half of its predictions are correct
+(precision 0.45). The differences between the boosting variants are small:
+regularisation adds 0.012 (GB to GB-slow) and bagging 0.008 (GB-slow to
+GB-bag, better on 4 of the 5 splits, Figure~\ref{fig:models}).
 
 \begin{table}[t]
   \centering
-  \caption{Boundary detection, 5-fold CV by video, mean (std) over five
-  splits. \plan{to fill}}
+  \caption{Boundary detection, 5-fold CV by video. Baselines: first split.
+  Classifiers: mean over five splits, with the standard deviation of the F1
+  at 2\,s in parentheses. P and R: precision and recall at 2\,s.}
   \label{tab:boundaries}
-  \plan{table}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l c c c c c@{}}
+    \toprule
+    Method & F1@1\,s & F1@2\,s & F1@5\,s & P & R \\
+    \midrule
+    B0 uniform & .010 & .019 & .046 & .010 & .404 \\
+    B1 histogram cuts & .154 & .216 & .234 & .235 & .200 \\
+    B2 dark frames & .089 & .149 & .200 & .126 & .181 \\
+    B1+B2 & .127 & .161 & .194 & .110 & .301 \\
+    B3 TransNetV2 & .095 & .118 & .146 & .070 & .383 \\
+    B4 SigLIP~2 change & .204 & .259 & .288 & .195 & .383 \\
+    \midrule
+    LR & .328 & .405 (.007) & .440 & .378 & .436 \\
+    LR-bal & .320 & .391 (.006) & .431 & .350 & .446 \\
+    GB & .354 & .446 (.013) & .485 & .420 & .478 \\
+    GB-slow & .367 & .458 (.005) & .495 & .429 & .493 \\
+    GB-bag-bal & .346 & .429 (.016) & .467 & .378 & .497 \\
+    \textbf{GB-bag (final)} & \textbf{.377} & \textbf{.466} (.012) & \textbf{.506} & .446 & .493 \\
+    Nested selection & .376 & .465 (.012) & .505 & & \\
+    \bottomrule
+  \end{tabular}
 \end{table}
 
 \begin{figure}[t]
   \centering
   \input{figures/fig_models}
-  \caption{\plan{caption: boundary classifiers, F1 at 2\,s on each split.}}
+  \caption{F1 at 2\,s of each classifier on each of the five CV splits
+  (circles) and mean over the splits. All classifiers use the same 50
+  features and the same splits.}
   \label{fig:models}
 \end{figure}
 
 \subsection{Fit and class imbalance}
 % Project 1: "no train vs validation comparison"; "class imbalance handled
 % only by the threshold".
-\plan{Figure~\ref{fig:trainval}: train, validation and test F1. The GB
-models overfit (gap of about 0.3) but stay the best on new videos;
-regularisation reduces the gap. Class weighting lowers the score (LR 0.405
-to 0.391; GB-bag 0.466 to 0.429).}
+Figure~\ref{fig:trainval} compares the F1 on the training videos, in the
+inner cross-validation that chooses the operating point, and on the held-out
+videos. The boosting models overfit: GB reaches 0.776 on its training videos
+but 0.446 on new ones. Regularisation reduces this gap from 0.33 (GB) to
+0.27 (GB-slow, GB-bag) and improves the test score, which is why we kept it.
+LR barely overfits (gap 0.05) but underfits: its training F1 (0.455) is
+below the test F1 of every boosting model. The inner validation score is a
+little below the test score (0.440 against 0.466 for GB-bag), because the
+inner models see only three quarters of the training videos; the operating
+point is therefore chosen on a pessimistic, not an optimistic, estimate.
+
+Class weighting, the usual alternative to threshold tuning for imbalanced
+data, lowers the F1 (LR from 0.405 to 0.391, GB-bag from 0.466 to 0.429): it
+gains almost no recall (0.497 against 0.493) and loses precision (0.378
+against 0.446). Tuning the threshold on out-of-fold scores is enough to
+handle the imbalance.
 
 \begin{figure}[t]
   \centering
   \input{figures/fig_train_val}
-  \caption{\plan{caption: train, validation and test F1 at 2\,s.}}
+  \caption{F1 at 2\,s on the training videos (train), in the inner
+  cross-validation that chooses the operating point (validation) and on the
+  held-out videos (test), mean over five splits.}
   \label{fig:trainval}
 \end{figure}
 
 \subsection{Model selection inside the training folds}
 \label{sec:selection}
 % Project 1: "hyper-parameters tuned on a single split with an older pipeline".
-\plan{Nested selection~\cite{varma2006bias} on the final features: GB-bag
-chosen in 24 of 25 outer folds, F1 0.465 against 0.466 for GB-bag fixed. The
-final choice is not an artefact of tuning on the test folds.}
+The hyper-parameters of GB-slow come from an earlier feature set, and GB-bag
+was chosen after looking at the five splits, which can make its score
+optimistic. We therefore repeat the whole choice inside each outer training
+set~\cite{varma2006bias}: an inner cross-validation picks the model among
+LR, GB, GB-slow, GB-bag and a deeper GB, with its operating point, and only
+the picked model is scored on the held-out videos. GB-bag is picked in 24 of
+the 25 outer folds (GB-slow once), and the F1 of the full procedure, 0.465,
+equals that of GB-bag fixed (0.466, Table~\ref{tab:boundaries}). The choice
+of the final model is not an artefact of tuning on the test folds.
 
 \subsection{Ablation}
 % Project 1: "complement cumulative ablations with leave-one-out ablations".
-\plan{Figure~\ref{fig:ablation}: leave-one-group-out on the final model.
-Every group helps; sem matters most, color least.}
+Figure~\ref{fig:ablation} removes one feature group at a time from the
+final model. Every group helps on average. The SigLIP~2 change (sem) matters
+most ($-0.038$, lower on all five splits), followed by speaker ($-0.023$)
+and concept ($-0.021$). The judge adds 0.011 on every split, although the
+other features already describe the same frames and speech: the
+vision-language model brings complementary evidence. Colour helps least
+($-0.005$, lower on only 3 of the 5 splits).
 
 \begin{figure}[t]
   \centering
   \input{figures/fig_ablation}
-  \caption{\plan{caption: change in F1 at 2\,s when one group is removed.}}
+  \caption{Change in F1 at 2\,s of the final model when one feature group is
+  removed (mean over five splits; bars: one standard deviation).}
   \label{fig:ablation}
 \end{figure}
 
 \subsection{Categories and full pipeline}
-\plan{Figure~\ref{fig:e2e}: accuracy and macro-F1 over indexed time with
-95\,\% bootstrap intervals. E0 one label per video, E1 archivist segments
-with our categories, E2 our full pipeline.}
+On the archivist segments (first split), the majority class gives an
+accuracy of 0.581 and a macro-F1 of 0.147, zero-shot SigLIP~2 a macro-F1 of
+0.346, and a flat logistic regression on embeddings and features 0.590. The
+hierarchical model C9 reaches an accuracy of 0.837 and a macro-F1 of 0.649:
+deciding the content category once per tape keeps the rare categories,
+which occur on a few tapes only, from being overfitted segment by segment.
+
+Figure~\ref{fig:e2e} scores the categories per second of indexed time.
+Since most tapes have a single content category, one label per tape (E0)
+is already a strong baseline (accuracy 0.840, macro-F1 0.721). Our full
+pipeline (E2) reaches 0.856 and 0.762, and a paired bootstrap over videos
+gives $P(\mathrm{E2} > \mathrm{E0}) = 1.00$ for both metrics. It loses only
+0.005 of accuracy and 0.012 of macro-F1 against the archivists' own segments
+(E1). The final catalogue has 1,507 segments for the 100 tapes and passes
+all format checks of the lab's index.
 
 \begin{figure}[t]
   \centering
   \input{figures/fig_end_to_end}
-  \caption{\plan{caption: categories over indexed time, E0, E1, E2.}}
+  \caption{Category accuracy and macro-F1 per second of indexed time, with
+  95\,\% bootstrap intervals over videos. E0: one category per tape. E1:
+  archivist segments with our categories. E2: our full pipeline (predicted
+  segments and categories).}
   \label{fig:e2e}
 \end{figure}
 
 \subsection{Descriptions}
-\plan{Table~\ref{tab:descriptions}: chrF~\cite{popovic2015chrf} and facts
-(title, language, producer) for the nearest neighbour and for D6; semantic
-similarity with two encoders, whose ranking disagrees.}
+Table~\ref{tab:descriptions} scores the descriptions. chrF prefers the
+nearest neighbour D0 (40.7 against 34.4 for D6), which copies a complete and
+well-formed description of another tape, but only 8\,\% of the titles it
+states are right. On the facts, D6 is much better: it gives the right title
+three times more often (0.257 against 0.087), and more often the spoken
+language (0.774 against 0.406) and the producer (0.634 against 0.493); a
+paired bootstrap over videos gives $P(\mathrm{D6} > \mathrm{D0}) \geq 0.99$
+for these three facts. Free text from the same vision-language model (D2)
+finds few facts (producer 0.009): the gain comes from the template and the
+fields fixed per tape. We also tried a semantic similarity, rescaled by the
+similarity with the reference of a segment of another tape. It ranks D6
+first with E5 (0.369 against 0.299, $P = 0.98$) but D0 first with the
+SigLIP~2 text encoder (0.195 against 0.134, $P = 0.07$ for D6), so it
+depends on the encoder and cannot decide; the facts remain our main
+evidence. On the predicted segments of the catalogue, D6 keeps the same
+advantages.
 
 \begin{table}[t]
   \centering
-  \caption{Descriptions on the archivist segments. \plan{to fill}}
+  \caption{Descriptions against the archivist ones (English). Facts: among
+  the references that state a title, a spoken language or a producer, the
+  share of generated descriptions that state the same one. Semantic:
+  rescaled similarity with two text encoders.}
   \label{tab:descriptions}
-  \plan{table}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}l c c c c c c@{}}
+    \toprule
+    & & \multicolumn{3}{c}{Facts} & \multicolumn{2}{c}{Semantic} \\
+    \cmidrule(lr){3-5} \cmidrule(l){6-7}
+    Method & chrF & Title & Lang. & Prod. & E5 & SigLIP\,2 \\
+    \midrule
+    \multicolumn{7}{@{}l}{\emph{Archivist segments (1,165)}} \\
+    D0 nearest neighbour & \textbf{40.7} & .087 & .406 & .493 & .299 & \textbf{.195} \\
+    D2 free text & 26.9 & .178 & .372 & .009 & .281 & .073 \\
+    D6 (ours) & 34.4 & \textbf{.257} & \textbf{.774} & \textbf{.634} & \textbf{.369} & .134 \\
+    \midrule
+    \multicolumn{7}{@{}l}{\emph{Predicted segments (catalogue, 1,161 pairs)}} \\
+    D0 nearest neighbour & \textbf{39.2} & .081 & .308 & .475 & .265 & \textbf{.193} \\
+    D6 (ours) & 31.5 & \textbf{.203} & \textbf{.742} & \textbf{.661} & \textbf{.328} & .125 \\
+    \bottomrule
+  \end{tabular}
 \end{table}
 
 % ---------------------------------------------------------------------------
