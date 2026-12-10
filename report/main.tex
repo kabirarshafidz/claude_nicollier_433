@@ -90,27 +90,143 @@ videos~\cite{efron1993bootstrap}.}
 % Budget: 1.6 columns. Every hyper-parameter value is stated, with the reason
 % for choosing it (reproducibility criterion).
 
-\subsection{Baselines}
-\plan{State each baseline exactly: B0 uniform, B1 colour histogram, B2
-black frames, B1+B2, B3 TransNetV2 peaks~\cite{soucek2020transnetv2}, B4
-change of SigLIP~\cite{zhai2023siglip} embeddings over 15\,s.}
+\subsection{Signals and candidate boundaries}
+Every video is decoded once. For each frame we keep an HSV colour histogram
+and the mean luma; TransNetV2~\cite{soucek2020transnetv2} gives the
+probability of a shot transition at each frame. One keyframe per second is
+embedded with SigLIP~2 (so400m, patch 16, 256\,px)~\cite{tschannen2025siglip2}.
+The soundtrack is split into speech chunks of at most 29\,s by Silero
+VAD~\cite{silero2021vad}, and Whisper large-v3-turbo~\cite{radford2023whisper}
+transcribes each chunk and identifies its language, since interviews switch
+between French, German, English and Italian. Each chunk also gets a WavLM
+speaker embedding~\cite{chen2022wavlm} and a multilingual-E5 embedding of its
+transcript~\cite{wang2024me5}. All pretrained models are frozen and run on
+the EPFL cluster.
 
-\subsection{Candidates and features}
-\plan{How the candidates are built. The nine feature groups: cut, color, sem,
-audio, speaker, topic, caption, concept, judge (zero-shot vision-language
-judge). Speech from Whisper~\cite{radford2023whisper}. Time features were
-dropped because they hurt in cross-validation.}
+An archivist boundary is almost always at a visual cut, but most cuts are not
+boundaries. We therefore take generous candidates: the peaks of the
+TransNetV2 probability (above 0.05) or of the histogram distance between
+consecutive frames (above 0.1), and the ends of runs of dark frames, merged
+when closer than 0.5\,s. This gives 120,179 candidates (18.5 per minute)
+and a candidate within 2\,s of 92.5\,\% of the required boundaries, which
+bounds the recall of any classifier on top. A candidate is positive if it is
+matched one to one with a required boundary within 2\,s (741 positives,
+0.6\,\%). Candidates inside unindexed gaps, near their edges, or near a
+boundary already matched by another candidate are left out of training.
+
+\subsection{Candidate features}
+Each candidate is described by 50 features in nine groups
+(Table~\ref{tab:features}), which compare windows before and after it at
+several time scales. The \emph{concept} prompts were written from the
+category names only, before any classification result. The \emph{judge} is a
+frozen vision-language model, Qwen3-VL-8B-Instruct~\cite{qwen3vl}. It sees
+the keyframes just before and just after the candidate and up to 40 words of
+speech from the 15\,s on each side, with a three-sentence definition of a
+segment, and is asked ``Does a new segment start at this edit point? Answer
+Yes or No.'' The feature is the log-odds of ``Yes'' against ``No'' at the
+first answer token (one forward pass, 0.09\,s per candidate), plus its margin
+over the best other candidate within 10\,s. The judge never sees a label, so
+it is an ordinary input of the cross-validated classifier. Features of the
+position in the tape and of the shot lengths were removed because they
+lowered the cross-validated F1.
+
+\begin{table}[t]
+  \centering
+  \caption{Feature groups of the final boundary classifier (50 features).
+  ``Change'': cosine distance between the mean embeddings of the windows
+  before and after the candidate.}
+  \label{tab:features}
+  \footnotesize
+  \begin{tabular}{@{}l r p{5.6cm}@{}}
+    \toprule
+    Group & \# & Content \\
+    \midrule
+    cut & 6 & TransNetV2 and histogram transition strength within 3 frames;
+      dark frames in the 0.5 and 2\,s before; contrast after \\
+    color & 3 & colour histogram change over 1, 5 and 20\,s \\
+    sem & 4 & SigLIP~2 change over 2, 5, 15 and 60\,s \\
+    concept & 21 & similarity of the 5\,s before and after with text prompts
+      of each of the 7 categories (e.g.\ ``color bars test pattern''), and
+      its change \\
+    audio & 6 & share of speech before and after (3 and 10\,s); silence
+      gap; change of spoken language \\
+    speaker & 2 & WavLM change over 30\,s and between adjacent chunks \\
+    topic & 2 & E5 transcript change over 30 and 90\,s, as in
+      TextTiling~\cite{hearst1997texttiling} \\
+    caption & 4 & density of horizontal edges in the middle and lower third
+      of the image after the candidate (overlaid text), and its change \\
+    judge & 2 & Qwen3-VL log-odds and margin over neighbours \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{Boundary classifier}
-\plan{LR, GB, GB-slow (regularised), GB-bag (average of five GB with feature
-subsampling). Threshold and minimal gap chosen in the inner folds. Class
-imbalance: threshold, and class weighting as an alternative.}
+A classifier gives each candidate a probability; the predicted boundaries
+are the peaks of this probability above a threshold $\tau$, at least $g$
+seconds apart. We compare four classifiers on the same 50 features, all from
+scikit-learn~\cite{pedregosa2011sklearn}:
+\textbf{LR}, logistic regression ($C=1$) after median imputation and
+standardisation;
+\textbf{GB}, histogram gradient boosting (400 iterations, learning rate 0.05,
+31 leaves, at least 40 samples per leaf);
+\textbf{GB-slow}, a more regularised version (800 iterations, learning rate
+0.03, 15 leaves, at least 100 samples per leaf), chosen by a nested grid
+search on an earlier feature set (re-checked on the final features in
+Section~\ref{sec:selection});
+\textbf{GB-bag}, the mean probability of five GB-slow models with different
+seeds, each drawing half of the features at every split. With only 741
+positives, a single model has a high variance, and averaging decorrelated
+models reduces it.
 
-\subsection{Categories and descriptions}
-\plan{C9: hierarchical model (cutaway or content per segment, then one
-content category per tape). D6: fields read on screen and in speech, filled
-into the archivists' template; producer classifier per tape; nearest
-neighbour text only for cutaways.}
+The operating point is chosen without the held-out videos. In each outer
+fold, a 4-fold cross-validation over the training videos gives out-of-fold
+probabilities; $\tau$ (60 quantiles of these scores) and
+$g \in \{1, 3, 10\}$\,s maximise the F1 at 2\,s on them, and the model is
+then refit on all training videos. This threshold is our main answer to the
+class imbalance; as an alternative, we weight the classes by their inverse
+frequency (LR-bal, GB-bag-bal).
+
+\subsection{Baselines}
+Each baseline has one or two parameters, chosen on the training folds like
+those of the classifiers. \textbf{B0} places a boundary every $T$ seconds.
+\textbf{B1} keeps the peaks of the histogram distance above a threshold
+(classic cut detection). \textbf{B2} places a boundary at the end of each
+run of dark frames. \textbf{B1+B2} is their union. \textbf{B3} keeps the
+peaks of the TransNetV2 probability. \textbf{B4}, the strongest
+unsupervised baseline, scores each candidate by the SigLIP~2 change over
+15\,s.
+
+\subsection{Categories}
+Two categories with two segments each (family, interview) are left out,
+which leaves five.
+Archivists give one content category to the whole tape in 88 of the 93 tapes
+with content segments, so the category model C9 decides in two steps. Per
+segment, a logistic regression on the segment and tape SigLIP~2 embeddings
+and on tabular features decides between cutaway (title cards, test patterns,
+countdowns) and content. Per tape, a strongly regularised logistic regression
+($C=0.01$, one row per training tape) on about 20 tape features and the mean
+SigLIP~2 and E5 embeddings of the tape gives the content category. Both use
+balanced class weights.
+
+\subsection{Descriptions}
+Archivist descriptions follow a template: what happens, the programme title
+in quotes, the producer, the year, and the spoken language of interviews.
+Our method D6 first lets Qwen3-VL read the text on screen. Then, from four
+keyframes, this text, the transcript, the predicted category and three
+descriptions of similar segments of the other folds (for the style), it
+extracts the fields, and the code writes them into the template in English
+and French; the language comes from Whisper and is named when speech covers
+at least 30\,\% of the segment. Title, producer and year are almost constant
+within a tape: a missing title is copied from the previous segment of the
+tape where one was read, a missing year is the most frequent year read in
+the tape, and the
+producer is predicted per tape by a logistic regression on character
+n-grams of the on-screen text, the language shares and the mean SigLIP~2
+embedding (out of fold). For segments predicted as cutaways, whose
+descriptions are formulaic, the ``what happens'' part is copied from the most
+similar segment of the other folds. The baseline D0 copies the whole
+description of the most similar segment (mean SigLIP~2 embedding) of the
+other folds.
 
 % ---------------------------------------------------------------------------
 \section{Results}
@@ -156,6 +272,7 @@ to 0.391; GB-bag 0.466 to 0.429).}
 \end{figure}
 
 \subsection{Model selection inside the training folds}
+\label{sec:selection}
 % Project 1: "hyper-parameters tuned on a single split with an older pipeline".
 \plan{Nested selection~\cite{varma2006bias} on the final features: GB-bag
 chosen in 24 of 25 outer folds, F1 0.465 against 0.466 for GB-bag fixed. The
