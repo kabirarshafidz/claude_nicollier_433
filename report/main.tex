@@ -466,8 +466,39 @@ can correct a draft catalogue instead of indexing each tape from scratch.
 \section*{Ethical Risks}
 % 200 to 400 words, graded. Situation 1 of the course guidelines: one risk,
 % who is affected, how serious, how we evaluated it, what we changed.
-\plan{200 to 400 words, written with the Digital Ethics
-Canvas~\cite{hardebolle2023canvas}. Risk to choose with the team.}
+% Numbers: title and year precision in users/rafoul/repro/results
+% (descriptions.csv: nn and vlm_hybrid; catalogue_descriptions.csv: vlm_hybrid).
+\textbf{Risk.} Our pipeline writes facts (programme title, producer, year,
+spoken language) into what is meant to become the catalogue of a public
+archive. Using the Digital Ethics Canvas~\cite{hardebolle2023canvas}, we
+identified wrong facts as the main risk. It affects the researchers,
+journalists and members of the public who will search and cite the archive,
+and indirectly the broadcasters and people who may be credited with the
+wrong programme. Errors in an archive catalogue last for decades and get
+copied, vision-language models are known to state plausible but unsupported
+content~\cite{rohrbach2018hallucination,ji2023hallucination}, and archivists
+who validate a machine draft under time pressure tend to trust it
+(automation bias~\cite{parasuraman2010complacency}). We judge the severity
+as moderate (no direct harm to people, but lasting damage to the reliability
+of the record) and the likelihood as high.
+
+\textbf{Evaluation.} We measured this risk with the precision of each stated
+fact. The nearest-neighbour baseline, which the surface metric chrF prefers,
+gives a correct title in only 8\,\% of the descriptions that state one, and a
+correct year in 43\,\%. Our final method reaches 27\,\% and 70\,\% on the
+archivist segments, and 22\,\% and 73\,\% on the predicted segments of the
+catalogue.
+
+\textbf{What we changed.} Facts come only from text read on screen, from
+the speech or from per-tape predictions, and the model is told never to
+invent a title, a producer or a year: a missing year stays empty rather than
+guessed. We chose our method over the nearest neighbour although chrF ranked
+it lower, and rejected a variant that raised chrF by borrowing text that
+describes another segment. We report the precision of each field and
+deliver the catalogue as a draft that an archivist must validate. One
+barrier remains: without a study with the archivists, we could not measure
+how much they would trust the draft; with 27\,\% of correct titles, every
+title must still be checked.
 
 \section*{Acknowledgements}
 \plan{CHC (Alain Dufaux) for the data and the labels; SCITAS for the compute.}
