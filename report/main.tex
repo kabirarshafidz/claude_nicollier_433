@@ -35,29 +35,55 @@ Learning Editorial Segments in the Claude Nicollier Video Archive}
 \maketitle
 
 \begin{abstract}
-  \plan{about 150 words. Problem: 100 digitised tapes (108.5 h) with no
-  index. Task: find the editorial segments, give each a category and a
-  description in the archivists' format. Method: a bagged gradient boosting
-  classifier on candidate cuts, with multimodal features and a zero-shot
-  vision-language judge. Main numbers: boundary F1 at 2\,s 0.466 against
-  0.259 for the best unsupervised baseline; category accuracy 0.856 end to
-  end; descriptions that get the facts right more often than copying the
-  nearest description. Main lesson in one sentence.}
+  The EPFL Cultural Heritage \& Conservation Platform holds 108 hours of
+  digitised tapes from the archive of astronaut Claude Nicollier, but no
+  index to search them. We learn to write the archivists' catalogue:
+  editorial segments, each with a category and a description. Since a
+  segment contains many camera cuts, we classify candidate cuts with a
+  bagged gradient boosting model on visual and speech features and on the
+  answer of a zero-shot vision-language model. Under a cross-validation
+  grouped by video, it finds the boundaries with an F1 of 0.466 at 2\,s,
+  against 0.259 for the best unsupervised baseline, and selecting the model
+  inside the training folds confirms this choice. On our own segments, a
+  hierarchical category model is right for 85.6\,\% of the indexed time,
+  close to the 86.1\,\% reached on the archivists' segments. Our
+  descriptions state the right title, language and producer more often than
+  a copy of the nearest description, although a surface metric prefers the
+  copy.
 \end{abstract}
 
 % ---------------------------------------------------------------------------
 \section{Introduction}
 \label{sec:intro}
 % Budget: 0.6 column.
-\plan{Why the problem matters: the archive is digitised but cannot be
-searched; archivists indexed part of it by hand, which is slow. The specific
-problem: an archivist segment is an editorial unit (an interview, a
-training sequence), not a camera shot, so shot detection alone fails. Our
-contributions in three points: (1) a learned boundary classifier compared to
-five baselines and four model families under the same protocol; (2) a
-hierarchical category model and an end-to-end evaluation on indexed time;
-(3) descriptions in the archivists' template, evaluated on facts and not
-only on surface overlap. Code is public; the data stay at EPFL (NDA).}
+The EPFL Cultural Heritage \& Conservation Platform (CHC) has digitised
+the video archive of Claude Nicollier, the first Swiss astronaut: television
+programmes, press conferences, astronaut training and footage of space
+missions. Without an index, these 108 hours cannot be searched, and indexing
+them by hand takes archivists a long time. For the 100 tapes we received,
+archivists wrote a selective index: each tape is cut into segments with
+start and end timecodes, a category and a description in French and
+English. Our goal is to produce such an index automatically for any tape.
+
+The hard part is the segmentation. An archivist segment is an editorial
+unit (a report, an interview, a training session) that contains many camera
+cuts, so shot boundary detection alone fails: TransNetV2, a strong shot
+detector, reaches an F1 of only 0.118 on our boundaries. The task is closer
+to the story segmentation of news broadcasts~\cite{trecvid2004}, here on
+heterogeneous tapes in four languages and with only 741 positive examples.
+Our contributions are:
+\begin{itemize}
+  \item a boundary classifier on candidate cuts, with multimodal features
+  and a zero-shot vision-language judge, compared with six baselines and
+  four classifiers under the same cross-validation, with a model
+  selection inside the training folds, a fit diagnosis and a
+  leave-one-group-out ablation;
+  \item a hierarchical category model and an end-to-end evaluation of the
+  predicted catalogue on the indexed time;
+  \item descriptions in the archivists' template, evaluated on the facts
+  they state and not only on their surface overlap.
+\end{itemize}
+Our code is public; the data stay at EPFL under a non-disclosure agreement.
 
 % ---------------------------------------------------------------------------
 \section{Data and Evaluation Protocol}
