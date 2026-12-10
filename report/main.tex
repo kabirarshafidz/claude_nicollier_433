@@ -501,7 +501,9 @@ how much they would trust the draft; with 27\,\% of correct titles, every
 title must still be checked.
 
 \section*{Acknowledgements}
-\plan{CHC (Alain Dufaux) for the data and the labels; SCITAS for the compute.}
+We thank Alain Dufaux and Alain Vincent Chardonnens of the EPFL Cultural
+Heritage \& Conservation Platform for the data, the archivists' index and
+the project, and SCITAS for the compute.
 
 \bibliographystyle{IEEEtran}
 \bibliography{literature}
@@ -510,13 +512,42 @@ title must still be checked.
 
 \section{Use of AI Tools}
 \label{app:ai}
-\plan{Required by the course. What Claude Code did (code, jobs, drafts of this
-report), what the team did (decisions, review, runs from their own accounts),
-what the assistant saw under the NDA, and how every number was checked.}
+We used Claude Code (Anthropic), an AI coding assistant, throughout the
+project, under the team's supervision.
+
+\textbf{What the assistant did.} It wrote most of the code of the repository
+(signal extraction, features, models, evaluation scripts and tests) and
+drafted this report.
+
+\textbf{What the team did.} We chose the project and the research
+directions, decided which experiments to keep, ran the reproduction,
+comparison, ablation and selection experiments from our own accounts,
+reviewed every pull request, typed every commit of the public repository
+ourselves, and read, corrected and take responsibility for the whole report.
+
+\textbf{Data and the non-disclosure agreement.} All models that process the
+archive (TransNetV2, SigLIP~2, Whisper, WavLM, E5, Qwen3-VL) are open models
+run on the EPFL cluster. The assistant, a cloud service, worked on the code
+and on aggregate results, and never processed the videos, frames, audio or
+transcripts.
+
+\textbf{How numbers were checked.} Every number in this report comes from a
+result file written by a committed script and re-read on the cluster; the
+whole pipeline was rerun from a second account with identical results (12 of
+12 files).
 
 \section{Contributions}
 \label{app:contrib}
-\plan{Who did what. Note that the initial commit of the public repository
-imports the code written before the repository was created.}
+E.~Rafoul set up the cluster workspace and, with the assistant, developed
+the pipeline and the first results before the public repository existed; he
+wrote the release checks, the report figures and this report.
+P.~Vallbona compared the classifiers, measured training against validation
+scores, tested class weighting, pinned the library versions, formatted the
+code, reran the whole pipeline from his account and wrote the README.
+H.~A.~Kabira created the public repository, added the semantic metric for
+the descriptions and its check with a second encoder, and ran the
+leave-one-group-out ablation and the nested model selection. The first
+commit of the public repository (6 December) imports the code written
+before it was created.
 
 \end{document}
