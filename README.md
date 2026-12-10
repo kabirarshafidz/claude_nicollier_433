@@ -17,7 +17,10 @@ All evaluations use cross-validation by video (no video is seen in training and 
   change over 15 s).
 * End to end (predicted segments, then predicted categories): category accuracy **0.856** and macro-F1 **0.762**
   (weighted by time), against 0.840 and 0.721 for one segment and one label per video.
-* Final catalogue: 1,507 segments over 100 videos, all format checks pass.
+* Final catalogue: 1,507 segments over 100 videos, all format checks pass. It is a **draft that an archivist must
+  validate** before any use: of the titles, years and producers it states, 22%, 73% and 58% are correct against
+  the archivists' index (precision; row "Descriptions of the catalogue" below, columns `title_precision`,
+  `year_precision`, `producer_precision`).
 * Every CPU stage was rerun from two SCITAS accounts: the 12 result tables are identical (within 0.001).
 
 ## Confidentiality (NDA)
@@ -31,9 +34,10 @@ deleted afterwards. In practice:
 * scripts that may be run by an AI coding assistant print aggregate
   statistics only.
 
-The data cannot be shared, so this repository holds the code only: the pipeline can only be rerun by people with
-access to the team folder on SCITAS (`/work/cs-433/nicollier_433`). Without it, the unit tests (fabricated data) still
-run on any laptop.
+The data cannot be shared: the videos and the archivists' index were provided by the CHC for this course only, under
+a non-disclosure agreement, and any other access to the archive must be requested from the CHC. This repository
+therefore holds the code only: the pipeline can only be rerun by people with access to the team folder on SCITAS
+(`/work/cs-433/nicollier_433`). Without it, the unit tests (fabricated data) still run on any laptop.
 
 ## Layout
 
@@ -151,7 +155,8 @@ sbatch slurm/reproduce.sbatch
 * **How it compares**: its last step runs `scripts/compare_results.py`, which compares the 12 result tables of
   `<W>/repro/results/` with a reference folder (by default another member's reproduction, or the folder given as
   first argument), numbers within 0.001, and prints `<k> of 12 files reproduced within 0.001`.
-* **Time**: about 1 h 20 min on 16 CPUs (1 h 18 min for the run from the second account).
+* **Time**: 47 min to 1 h 20 min on 16 CPUs, depending on the load of the node (47 min for the first run, 1 h 18 min
+  for the run from the second account).
 * It was run from two SCITAS accounts: 12 of 12 tables identical, and in both runs a catalogue of 1,507 segments
   that passes every format check.
 
@@ -169,10 +174,12 @@ stated. The summary scripts are light: run them with the Jed environment above a
 | Train, validation, test F1@2s | `sbatch slurm/train_vs_validation.sbatch`, then `python scripts/summarize_train_val.py --results-dir <W>/out/results` | `<W>/out/results/train_vs_validation.csv` | GB-bag 0.738 / 0.440 / 0.466; GB-slow 0.725 / 0.424 / 0.458; GB 0.776 / 0.412 / 0.446; LR 0.455 / 0.385 / 0.405 |
 | Class weighting, F1@2s | `sbatch slurm/class_weighting.sbatch`, then `python scripts/summarize_models.py --results-dir <W>/out/results --out <W>/out/results/class_weighting.csv` | `<W>/out/results/class_weighting.csv` | LR-bal 0.391, GB-bag-bal 0.429 |
 | Leave-one-group-out ablation, change of F1@2s | `sbatch slurm/ablation.sbatch`, then `python scripts/summarize_ablation.py --results-dir <W>/out/results` | `<W>/out/results/ablation_summary.csv` | sem -0.038, speaker -0.023, concept -0.021, cut -0.016, audio -0.015, caption -0.011, judge -0.011, topic -0.008, color -0.005 |
+| Nested selection of the boundary classifier, F1@2s | `sbatch slurm/nested_selection.sbatch`, then `python scripts/summarize_nested.py --results-dir <W>/out/results` | `<W>/out/results/nested_selection.csv` | 0.465 (fixed GB-bag 0.466); GB-bag chosen in 24 of the 25 outer folds, GB-slow in 1 |
 | Categories on the archivists' segments, accuracy / macro-F1 (CV seed 0) | `sbatch slurm/reproduce.sbatch` (step 4) | `<W>/repro/results/categories.csv` | C0 majority 0.581 / 0.147; C9 hierarchical 0.837 / 0.649 |
 | End to end, time accuracy / macro-F1 | `sbatch slurm/reproduce.sbatch` (step 5) | `<W>/repro/results/end_to_end.csv` | E0 one segment per video 0.840 / 0.721; E1 oracle segments 0.861 / 0.774; E2 full pipeline 0.856 / 0.762 |
 | Descriptions, archivists' segments (`nn`, `vlm_hybrid`) | `sbatch slurm/reproduce.sbatch` (step 6) | `<W>/repro/results/descriptions.csv` | chrF en: 40.7, 34.4; title recall: 0.087, 0.257; language: 0.406, 0.774; producer recall: 0.493, 0.634 |
 | Semantic similarity (E5, rescaled, en) | `sbatch slurm/eval_semantic.sbatch` (Kuma) | `<W>/out/results/descriptions.csv` and `catalogue_descriptions.csv`, column `sem_en_resc` | archivists' segments: nn 0.299, vlm_hybrid 0.369; catalogue: nn 0.265, vlm_hybrid 0.328 |
+| Semantic similarity with a second text encoder (SigLIP 2, rescaled, en) | `sbatch slurm/eval_semantic_siglip2.sbatch` (Kuma) | `<W>/out/results/descriptions_siglip2.csv` and `catalogue_descriptions_siglip2.csv`, column `sem_en_resc` | archivists' segments: nn 0.195, vlm_hybrid 0.134; catalogue: nn 0.193, vlm_hybrid 0.125 (ranking reversed compared with E5) |
 | Final catalogue | `sbatch slurm/reproduce.sbatch` (step 7) | log `<W>/logs/nic-repro-<job>.out` | 1,507 segments, all format checks pass |
 | Descriptions of the catalogue (`nn`, `vlm_hybrid`) | `sbatch slurm/reproduce.sbatch` (step 8) | `<W>/repro/results/catalogue_descriptions.csv` | chrF en: 39.2, 31.5; title recall: 0.081, 0.203; language: 0.308, 0.742; producer recall: 0.475, 0.661 |
 
