@@ -57,7 +57,7 @@ must never reach the conversation.
   `/work` is shared between both; `/tmp` is not shared with compute nodes.
 - Team folder `/work/cs-433/nicollier_433/` (private, access by ACL):
   `data/` (videos + labels), `outputs/` (features, caches, models, results),
-  `code/` (Elio's copy of the repo), `venv/` (Kuma, GPU), `venv-jed/` (Jed),
+  `code/` (Elias's copy of the repo), `venv/` (Kuma, GPU), `venv-jed/` (Jed),
   `hf_cache/` (pre-trained models). **Read-only for you; never write there.**
 - Your workspace: `/work/cs-433/nicollier_433/users/<your username>/` with
   `code/` (your copy of your branch), `out/` (your results; `out/cache` is a
@@ -68,7 +68,7 @@ must never reach the conversation.
   `source /work/cs-433/nicollier_433/venv-jed/bin/activate` (Jed) or `venv/`
   (Kuma, plus `export HF_HOME=$D/hf_cache HF_HUB_OFFLINE=1`).
 - **Pitfall**: the venv has an editable install pointing at `code/src`, i.e.
-  Elio's copy. In your jobs, always `export PYTHONPATH=<your code>/src` so the
+  Elias's copy. In your jobs, always `export PYTHONPATH=<your code>/src` so the
   package is imported from your own copy.
 - Slurm, Jed: `--account=cs-433 --partition=academic --qos=academic`, at most
   7000 MB per CPU (e.g. 8 CPUs with 32G). Kuma: `--partition=mig24gb
@@ -148,15 +148,15 @@ and a single figure. Therefore:
   human the exact commands to type in their own terminal, with the commit
   message. Pull requests are opened and merged by the humans on GitHub.
 - One branch per task, `<name>/<NN>-<slug>` (e.g. `pablo/01-model-comparison`),
-  then a pull request into `main`. Only Elio pushes to `main`, to merge.
+  then a pull request into `main`. Only Elias pushes to `main`, to merge.
 - Commit messages: English, imperative, one logical change per commit. No
   empty or padding commits; never rewrite published history.
 - AI usage is declared in the appendix of the report (course rule): Claude
   Code wrote most of the code under the team's supervision.
 - Put task files in `tasks/` (ignored by git); never commit them.
-- Run `black -l 120` only on files you create. In existing files, follow
-  the surrounding style and do not reformat them (most are not black-clean
-  yet; a global formatting pass is a separate task).
+- The whole code base is formatted with black 24.8.0 (line length 120, set
+  in `pyproject.toml`). Run `black <file>` on every Python file you change;
+  `black --check .` must pass before a pull request.
 
 ## Code conventions
 
