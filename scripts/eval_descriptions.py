@@ -49,11 +49,16 @@ def main() -> None:
     parser.add_argument("--labels", required=True)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--configs", nargs="*", help="restrict to these configurations (default: all found)")
-    parser.add_argument("--paired", nargs=2, metavar=("A", "B"),
-                        help="paired bootstrap over videos of configuration B against A")
+    parser.add_argument(
+        "--paired", nargs=2, metavar=("A", "B"), help="paired bootstrap over videos of configuration B against A"
+    )
     parser.add_argument("--semantic", action="store_true", help="add the E5 semantic similarity columns")
-    parser.add_argument("--text-model", choices=sorted(EMBEDDERS), default="e5",
-                        help="text encoder of --semantic (default e5; other models add a suffix to the CSV name)")
+    parser.add_argument(
+        "--text-model",
+        choices=sorted(EMBEDDERS),
+        default="e5",
+        help="text encoder of --semantic (default e5; other models add a suffix to the CSV name)",
+    )
     parser.add_argument("--results", type=Path, help="folder of the result CSV (default: <out>/results)")
     args = parser.parse_args()
     results = args.results or args.out / "results"
@@ -132,13 +137,14 @@ def semantic_similarities(outputs: dict, common: list[str], index, embed=embed_e
     return sims
 
 
-def _metrics(desc: dict, rows: list[str], index, sem: dict | None = None,
-             pos: dict | None = None) -> dict[str, float]:
+def _metrics(desc: dict, rows: list[str], index, sem: dict | None = None, pos: dict | None = None) -> dict[str, float]:
     hyp = [desc[r]["en"] for r in rows]
     ref = [index.loc[int(r), "desc_en"] for r in rows]
+
     def rate(items):
         items = [x for x in items if x is not None]
         return float(np.mean(items)) if items else np.nan
+
     out = {
         "chrF_en": sacrebleu.corpus_chrf(hyp, [ref]).score,
         "title_recall": rate(title_found(a, b) for a, b in zip(ref, hyp)),
@@ -173,8 +179,10 @@ def paired_bootstrap(pair, outputs, common, index, n: int = 500, seed: int = 0, 
     print(f"\npaired bootstrap over {len(videos)} videos, {b} minus {a}:")
     for k, d in diffs.items():
         d = np.array(d)
-        print(f"  {k:16s} 95% CI [{np.nanquantile(d, 0.025):+.3f}, {np.nanquantile(d, 0.975):+.3f}]   "
-              f"P(B > A) {np.mean(d > 0):.3f}")
+        print(
+            f"  {k:16s} 95% CI [{np.nanquantile(d, 0.025):+.3f}, {np.nanquantile(d, 0.975):+.3f}]   "
+            f"P(B > A) {np.mean(d > 0):.3f}"
+        )
 
 
 if __name__ == "__main__":

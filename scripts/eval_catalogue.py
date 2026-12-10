@@ -50,8 +50,12 @@ def main() -> None:
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--configs", nargs="+", default=["nn", "vlm_fields_producer", "vlm_hybrid"])
     parser.add_argument("--semantic", action="store_true", help="add the E5 semantic similarity columns")
-    parser.add_argument("--text-model", choices=sorted(EMBEDDERS), default="e5",
-                        help="text encoder of --semantic (default e5; other models add a suffix to the CSV name)")
+    parser.add_argument(
+        "--text-model",
+        choices=sorted(EMBEDDERS),
+        default="e5",
+        help="text encoder of --semantic (default e5; other models add a suffix to the CSV name)",
+    )
     parser.add_argument("--results", type=Path, help="folder of the result CSV (default: <out>/results)")
     args = parser.parse_args()
     results = args.results or args.out / "results"
@@ -90,8 +94,10 @@ def main() -> None:
             "title_recall": rate(title_found(a, b) for a, b in zip(ref_en, hyp_en)),
             "title_precision": rate(title_correct(a, b) for a, b in zip(ref_en, hyp_en)),
             "language_acc": rate(language_mentioned(a, b) for a, b in zip(ref_en, hyp_en)),
-            "year_recall": rate(y[0] for y in yrs), "year_precision": rate(y[1] for y in yrs),
-            "producer_recall": rate(p[0] for p in prods), "producer_precision": rate(p[1] for p in prods),
+            "year_recall": rate(y[0] for y in yrs),
+            "year_precision": rate(y[1] for y in yrs),
+            "producer_recall": rate(p[0] for p in prods),
+            "producer_precision": rate(p[1] for p in prods),
         }
         for lang, hyp in (("en", hyp_en), ("fr", hyp_fr)) if args.semantic else ():
             sim, shuf = pair_similarities(embed(hyp), ref_emb[lang], groups)
