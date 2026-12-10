@@ -66,23 +66,67 @@ only on surface overlap. Code is public; the data stay at EPFL (NDA).}
 % justified by measurements, and the protocol avoids tuning on a single split.
 
 \subsection{The archive}
-\plan{100 videos, 108.5 h, NTSC and PAL. 1,165 archivist segments in 7
-categories (counts). Selective indexing: 264 unindexed gaps, so 801
-required boundaries and 653 gap edges. 120,179 candidate cuts, 741 of
-which match a required boundary (0.6\,\%).}
+The archive has 100 digitised tapes (108.5\,h; 74 NTSC tapes at 29.97\,fps
+and 26 PAL tapes at 25\,fps) of television programmes, press conferences,
+astronaut training and space missions, spoken in French, German, English and
+Italian. Archivists indexed them by hand into 1,165 segments, each with
+start and end timecodes, a category and a description in French and English.
+The categories are very unbalanced: programme (674 segments), cutaway (314:
+title cards, test patterns, countdowns), conference (137), training (18),
+space (18), family (2) and interview (2). A segment is an editorial unit,
+not a camera shot: its median length is 72\,s for a programme and 10\,min
+for a training session, with many cuts inside.
 
-\subsection{Metric}
-\plan{Boundary F1 with a time tolerance. Measurement that fixes the
-tolerance: only 78, 85 and 93\,\% of the archivist boundaries have a visual
-cut within 1, 2 and 5\,s, so F1 at 2\,s is the main metric (5\,s is the
-TRECVID story segmentation tolerance~\cite{smeaton2006trecvid}).
-Predictions inside unindexed gaps are not counted.}
+The index is selective: parts of the tapes are not indexed (264 gaps between
+segments, median 33\,s, plus some unindexed starts and ends), and 93.1\,h
+are indexed. Two segments at most 1\,s apart share a \emph{required}
+boundary (801 in total); the 653 edges of unindexed parts are
+\emph{optional}, because nobody judged what happens there. Timecodes are
+converted to seconds with the frame rate of each file (275 segments use the
+drop-frame notation). Under the lab's non-disclosure agreement, the videos,
+the index and every derived file stay on the EPFL cluster; the repository
+holds code only and this report gives aggregates only.
+
+\subsection{Metrics}
+A predicted boundary is correct if it is matched one to one with a required
+boundary within a tolerance $\delta$. Predictions inside unindexed parts or
+within $\delta$ of an optional edge are neither rewarded nor penalised. We
+sum the counts over the held-out videos and report precision, recall and
+F1. The tolerance is set by a measurement (Figure~\ref{fig:alignment}):
+archivist timecodes are not frame accurate, and only 77.7\,\% of the
+required boundaries have a visual cut within 1\,s (85.4\,\% within 2\,s,
+92.6\,\% within 5\,s). We therefore chose F1 at $\delta = 2$\,s as the
+main metric before looking at any classifier result, and also report 1\,s
+and 5\,s,
+the tolerance of the TRECVID story segmentation task~\cite{trecvid2004}.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_alignment}
+  \caption{Share of the 801 required boundaries with a visual cut (black)
+  or one of our candidates (gray, Section~\ref{sec:method}) within a given
+  tolerance. The gray curve bounds the recall of any classifier that picks
+  boundaries among the candidates; the dotted line marks our main tolerance.}
+  \label{fig:alignment}
+\end{figure}
+
+Categories are scored per second of indexed time (accuracy and macro-F1
+over the five frequent categories), so that predicted and archivist
+segments can be compared on the same time line. Descriptions are scored by
+chrF~\cite{popovic2015chrf}, a character n-gram F-score against the
+archivist description, and by facts: among the references that state a
+programme title, a spoken language or a producer, the share of generated
+descriptions that state the same one.
 
 \subsection{Protocol}
-\plan{5-fold cross-validation grouped by video, repeated with 5 seeds (0 to
-4). Every choice (threshold, minimal gap, model) is made inside the training
-folds only. Confidence intervals and paired comparisons with a bootstrap over
-videos~\cite{efron1993bootstrap}.}
+All methods are evaluated by 5-fold cross-validation grouped by video, so
+that no tape is seen in training and evaluation at the same time. For the
+boundaries, the split is repeated with five seeds (0 to 4) and we report the
+mean and standard deviation over the splits. Every choice (hyper-parameters,
+threshold, minimal gap, model type) is made inside the training folds, never
+on held-out videos. Confidence intervals and paired comparisons use a
+bootstrap over videos~\cite{efron1993bootstrap}, since segments of the same
+tape are not independent.
 
 % ---------------------------------------------------------------------------
 \section{Method}

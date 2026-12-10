@@ -1,0 +1,27 @@
+% Alignment of the archivists' boundaries with visual cuts, and recall ceiling of the candidates.
+% Source: log of slurm/reproduce.sbatch (job 42625943):
+%   scripts/eval_baselines.py, "Distance from each required boundary to the nearest visual cut";
+%   scripts/train_boundaries.py, "candidate recall@<tol>s (ceiling)".
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=3.6cm,
+  xmode=log, log basis x=10, xmin=0.08, xmax=6.5,
+  xtick={0.1,0.25,0.5,1,2,5}, xticklabels={0.1,0.25,0.5,1,2,5},
+  xlabel={tolerance (s)}, xlabel style={font=\scriptsize},
+  ylabel={required boundaries (\%)}, ylabel style={font=\scriptsize},
+  ticklabel style={font=\scriptsize}, ymin=20, ymax=100, ytick={20,40,60,80,100},
+  ymajorgrids, grid style={gray!25},
+  legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south, draw=none, legend columns=2,
+    /tikz/every even column/.append style={column sep=8pt}},
+]
+\addplot[mark=*, mark size=1.2pt, black] coordinates {
+  (0.1,28.6) (0.25,46.3) (0.5,62.3) (1,77.7) (2,85.4) (5,92.6)
+};
+\addlegendentry{visual cut (histogram peak)}
+\addplot[mark=square*, mark size=1.2pt, gray, dashed] coordinates {
+  (1,85.0) (2,92.5) (5,96.8)
+};
+\addlegendentry{candidate (ceiling)}
+\draw[gray, densely dotted] (axis cs:2,20) -- (axis cs:2,100);
+\end{axis}
+\end{tikzpicture}
