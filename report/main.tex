@@ -1,0 +1,244 @@
+\documentclass[10pt,conference,compsocconf]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+
+% Page limit: sections I to VI must fit in 4 pages. The ethical risks
+% section, the acknowledgements, the references and the appendices may go
+% on extra pages (course rules).
+%
+% Numbers: every number comes from a result file written by a committed
+% script (see README). Nothing from the archive itself (titles, producers,
+% names, transcripts, frames) may appear in this report (NDA).
+
+% Planned content, shown in gray in the PDF. Remove every \plan before the
+% submission: `grep -n '\\plan{' report/main.tex` must print nothing.
+\newcommand{\plan}[1]{\textcolor{gray}{\textit{[Plan: #1]}}}
+
+\begin{document}
+\title{From Raw Tapes to a Searchable Catalogue:\\
+Learning Editorial Segments in the Claude Nicollier Video Archive}
+
+\author{
+  Hafidz Arsha Kabira, Elias Rafoul, Pablo Vallbona\\
+  \textit{CS-433 Machine Learning, EPFL, Switzerland}\\
+  \textit{Project hosted by the EPFL Cultural Heritage \& Conservation Platform}
+}
+
+\maketitle
+
+\begin{abstract}
+  \plan{about 150 words. Problem: 100 digitised tapes (108.5 h) with no
+  index. Task: find the editorial segments, give each a category and a
+  description in the archivists' format. Method: a bagged gradient boosting
+  classifier on candidate cuts, with multimodal features and a zero-shot
+  vision-language judge. Main numbers: boundary F1 at 2\,s 0.466 against
+  0.259 for the best unsupervised baseline; category accuracy 0.856 end to
+  end; descriptions that get the facts right more often than copying the
+  nearest description. Main lesson in one sentence.}
+\end{abstract}
+
+% ---------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+% Budget: 0.6 column.
+\plan{Why the problem matters: the archive is digitised but cannot be
+searched; archivists indexed part of it by hand, which is slow. The specific
+problem: an archivist segment is an editorial unit (an interview, a
+training sequence), not a camera shot, so shot detection alone fails. Our
+contributions in three points: (1) a learned boundary classifier compared to
+five baselines and four model families under the same protocol; (2) a
+hierarchical category model and an end-to-end evaluation on indexed time;
+(3) descriptions in the archivists' template, evaluated on facts and not
+only on surface overlap. Code is public; the data stay at EPFL (NDA).}
+
+% ---------------------------------------------------------------------------
+\section{Data and Evaluation Protocol}
+\label{sec:data}
+% Budget: 0.9 column. Answers the project 1 reviews: heuristic choices are
+% justified by measurements, and the protocol avoids tuning on a single split.
+
+\subsection{The archive}
+\plan{100 videos, 108.5 h, NTSC and PAL. 1,165 archivist segments in 7
+categories (counts). Selective indexing: 264 unindexed gaps, so 801
+required boundaries and 653 gap edges. 120,179 candidate cuts, 741 of
+which match a required boundary (0.6\,\%).}
+
+\subsection{Metric}
+\plan{Boundary F1 with a time tolerance. Measurement that fixes the
+tolerance: only 78, 85 and 93\,\% of the archivist boundaries have a visual
+cut within 1, 2 and 5\,s, so F1 at 2\,s is the main metric (5\,s is the
+TRECVID story segmentation tolerance~\cite{smeaton2006trecvid}).
+Predictions inside unindexed gaps are not counted.}
+
+\subsection{Protocol}
+\plan{5-fold cross-validation grouped by video, repeated with 5 seeds (0 to
+4). Every choice (threshold, minimal gap, model) is made inside the training
+folds only. Confidence intervals and paired comparisons with a bootstrap over
+videos~\cite{efron1993bootstrap}.}
+
+% ---------------------------------------------------------------------------
+\section{Method}
+\label{sec:method}
+% Budget: 1.6 columns. Every hyper-parameter value is stated, with the reason
+% for choosing it (reproducibility criterion).
+
+\subsection{Baselines}
+\plan{State each baseline exactly: B0 uniform, B1 colour histogram, B2
+black frames, B1+B2, B3 TransNetV2 peaks~\cite{soucek2020transnetv2}, B4
+change of SigLIP~\cite{zhai2023siglip} embeddings over 15\,s.}
+
+\subsection{Candidates and features}
+\plan{How the candidates are built. The nine feature groups: cut, color, sem,
+audio, speaker, topic, caption, concept, judge (zero-shot vision-language
+judge). Speech from Whisper~\cite{radford2023whisper}. Time features were
+dropped because they hurt in cross-validation.}
+
+\subsection{Boundary classifier}
+\plan{LR, GB, GB-slow (regularised), GB-bag (average of five GB with feature
+subsampling). Threshold and minimal gap chosen in the inner folds. Class
+imbalance: threshold, and class weighting as an alternative.}
+
+\subsection{Categories and descriptions}
+\plan{C9: hierarchical model (cutaway or content per segment, then one
+content category per tape). D6: fields read on screen and in speech, filled
+into the archivists' template; producer classifier per tape; nearest
+neighbour text only for cutaways.}
+
+% ---------------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+% Budget: 2.6 columns, figures and tables included. Each subsection answers
+% one criticism of the project 1 reviews (given in the comment).
+
+\subsection{Boundaries: baselines and models}
+% Project 1: "methods described but never compared empirically".
+\plan{Table~\ref{tab:boundaries}: every baseline and model, F1 at 1, 2 and
+5\,s, mean and standard deviation over the five splits.
+Figure~\ref{fig:models}: per split. GB-bag 0.466, GB-slow 0.458, GB 0.446,
+LR 0.405; B4 0.259.}
+
+\begin{table}[t]
+  \centering
+  \caption{Boundary detection, 5-fold CV by video, mean (std) over five
+  splits. \plan{to fill}}
+  \label{tab:boundaries}
+  \plan{table}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_models}
+  \caption{\plan{caption: boundary classifiers, F1 at 2\,s on each split.}}
+  \label{fig:models}
+\end{figure}
+
+\subsection{Fit and class imbalance}
+% Project 1: "no train vs validation comparison"; "class imbalance handled
+% only by the threshold".
+\plan{Figure~\ref{fig:trainval}: train, validation and test F1. The GB
+models overfit (gap of about 0.3) but stay the best on new videos;
+regularisation reduces the gap. Class weighting lowers the score (LR 0.405
+to 0.391; GB-bag 0.466 to 0.429).}
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_train_val}
+  \caption{\plan{caption: train, validation and test F1 at 2\,s.}}
+  \label{fig:trainval}
+\end{figure}
+
+\subsection{Model selection inside the training folds}
+% Project 1: "hyper-parameters tuned on a single split with an older pipeline".
+\plan{Nested selection~\cite{varma2006bias} on the final features: GB-bag
+chosen in 24 of 25 outer folds, F1 0.465 against 0.466 for GB-bag fixed. The
+final choice is not an artefact of tuning on the test folds.}
+
+\subsection{Ablation}
+% Project 1: "complement cumulative ablations with leave-one-out ablations".
+\plan{Figure~\ref{fig:ablation}: leave-one-group-out on the final model.
+Every group helps; sem matters most, color least.}
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_ablation}
+  \caption{\plan{caption: change in F1 at 2\,s when one group is removed.}}
+  \label{fig:ablation}
+\end{figure}
+
+\subsection{Categories and full pipeline}
+\plan{Figure~\ref{fig:e2e}: accuracy and macro-F1 over indexed time with
+95\,\% bootstrap intervals. E0 one label per video, E1 archivist segments
+with our categories, E2 our full pipeline.}
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_end_to_end}
+  \caption{\plan{caption: categories over indexed time, E0, E1, E2.}}
+  \label{fig:e2e}
+\end{figure}
+
+\subsection{Descriptions}
+\plan{Table~\ref{tab:descriptions}: chrF~\cite{popovic2015chrf} and facts
+(title, language, producer) for the nearest neighbour and for D6; semantic
+similarity with two encoders, whose ranking disagrees.}
+
+\begin{table}[t]
+  \centering
+  \caption{Descriptions on the archivist segments. \plan{to fill}}
+  \label{tab:descriptions}
+  \plan{table}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Discussion and Limitations}
+\label{sec:discussion}
+% Budget: 0.6 column. Project 1 reviewers liked the honest discussion: keep it.
+\plan{What did not work and why (second judge, stacking, extra feature
+groups, zero-shot category). Limits: the five splits share the same videos;
+model choices used the same cross-validation (the nested selection bounds the
+optimism); boundaries between two segments of the same category stay hard;
+the semantic metric depends on the encoder.}
+
+% ---------------------------------------------------------------------------
+\section{Summary}
+\label{sec:summary}
+% Budget: 0.2 column. End of the 4 pages.
+\plan{Three sentences: what we built, the main number, what the CHC can do
+with the catalogue.}
+
+% ---------------------------------------------------------------------------
+% Outside the 4-page limit from here.
+\section*{Ethical Risks}
+% 200 to 400 words, graded. Situation 1 of the course guidelines: one risk,
+% who is affected, how serious, how we evaluated it, what we changed.
+\plan{200 to 400 words, written with the Digital Ethics
+Canvas~\cite{hardebolle2023canvas}. Risk to choose with the team.}
+
+\section*{Acknowledgements}
+\plan{CHC (Alain Dufaux) for the data and the labels; SCITAS for the compute.}
+
+\bibliographystyle{IEEEtran}
+\bibliography{literature}
+
+\appendices
+
+\section{Use of AI Tools}
+\label{app:ai}
+\plan{Required by the course. What Claude Code did (code, jobs, drafts of this
+report), what the team did (decisions, review, runs from their own accounts),
+what the assistant saw under the NDA, and how every number was checked.}
+
+\section{Contributions}
+\label{app:contrib}
+\plan{Who did what. Note that the initial commit of the public repository
+imports the code written before the repository was created.}
+
+\end{document}
