@@ -472,18 +472,52 @@ advantages.
 \section{Discussion and Limitations}
 \label{sec:discussion}
 % Budget: 0.6 column. Project 1 reviewers liked the honest discussion: keep it.
-\plan{What did not work and why (second judge, stacking, extra feature
-groups, zero-shot category). Limits: the five splits share the same videos;
-model choices used the same cross-validation (the nested selection bounds the
-optimism); boundaries between two segments of the same category stay hard;
-the semantic metric depends on the encoder.}
+% Sources: recall by boundary type in users/vallbona/out/results
+% (feature_sets_base_GB-bag+judge_seed*.csv, mean of 5 splits) and the log of
+% slurm/reproduce.sbatch (452 same-category boundaries); negative results in
+% outputs/logs (nic-GB-bag-*, nic-bagnov-*, nic-bagall-*: seeds 0 to 2;
+% nic-j2-*: seeds 0 to 4); C10 in users/rafoul/repro/results/categories.csv.
+\textbf{Where the model fails.} GB-bag finds 80\,\% of the boundaries
+between a cutaway and content, but only 27\,\% of those between two segments
+of the same category, such as the interviews of two different people, which
+are 452 of the 801 required boundaries. Such changes are often visible only
+in what is said and who says it, which is why the speaker features rank
+second in the ablation.
+
+\textbf{What did not help.} Features describing the novelty of the content,
+the faces and the audio events lowered the F1 of GB-bag (0.449 without them,
+0.423 with novelty, 0.440 with all three; mean over three splits): with 741
+positives, more features mostly add variance. A second judge that sees more
+context and asks whether the same item continues brought nothing (0.467
+against 0.466), and neither did a zero-shot tape category from Qwen3-VL in
+C9 (macro-F1 0.650 against 0.649).
+
+\textbf{Limits of the evaluation.} The five splits use the same 100 tapes,
+so their standard deviation underestimates the uncertainty on new tapes; the
+95\,\% bootstrap interval of one split is about $\pm 0.1$ wide. The labels
+come from a single selective index whose timecodes are accurate to about a
+second, and each description has a single reference: chrF rewards formulaic
+text, the semantic score depends on the encoder, and our fact metrics only
+check the facts the archivist stated. Finally, D6 is told to give only a
+year written on screen in the tape, never a guess. Its year is right in 70\,\% of the descriptions
+that give one (43\,\% for D0), but its year recall is not significantly
+higher ($P = 0.66$): we prefer a missing year to an invented one in an
+archive catalogue.
 
 % ---------------------------------------------------------------------------
 \section{Summary}
 \label{sec:summary}
 % Budget: 0.2 column. End of the 4 pages.
-\plan{Three sentences: what we built, the main number, what the CHC can do
-with the catalogue.}
+We turned 100 unindexed tapes of the Claude Nicollier archive into a
+catalogue in the archivists' format. Its core, a bagged gradient boosting
+classifier on multimodal candidate features with a zero-shot
+vision-language judge, finds editorial boundaries with an F1 of 0.466 at
+2\,s against 0.259 for the best unsupervised baseline, with every choice made
+inside the training folds. The predicted categories are almost as good as
+with the archivists' own segments, and the descriptions state the right
+title, language and producer more often than a copy of the nearest
+description, so archivists can correct a draft catalogue instead of indexing
+each tape from scratch.
 
 % ---------------------------------------------------------------------------
 % Outside the 4-page limit from here.
