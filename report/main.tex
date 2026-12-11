@@ -7,6 +7,7 @@
 \usepackage{xcolor}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning,arrows.meta}
 \usepackage{hyperref}
 \hypersetup{hidelinks}
 
@@ -44,8 +45,8 @@ Learning Editorial Segments in the Claude Nicollier Video Archive}
   zero-shot vision-language model. Under cross-validation grouped by video,
   it finds the boundaries with an F1 of 0.466 at 2\,s, against 0.259 for the
   best unsupervised baseline. On these predicted segments, a hierarchical
-  category model is right for 85.6\,\% of the indexed time (86.1\,\% on the
-  archivists' segments), and our descriptions state the right title,
+  category model is right for 85.6\,\% of the indexed time, and our
+  descriptions state the right title,
   language and producer more often than a copy of the nearest description.
 \end{abstract}
 
@@ -67,12 +68,20 @@ only 0.118 on our boundaries. The task is closer to the story segmentation
 of news~\cite{trecvid2004}, here on heterogeneous tapes in four languages
 with only 741 positive examples. We contribute (1) a boundary classifier on
 candidate cuts, with multimodal features and a zero-shot vision-language
-judge, compared with six baselines and four classifiers under the same
-protocol, with a model selection inside the training folds, a fit diagnosis
-and a leave-one-group-out ablation; (2) a hierarchical category model
+judge, compared with six baselines and four classifiers, with a nested model
+selection, a fit diagnosis and a leave-one-group-out ablation; (2) a hierarchical category model
 evaluated end to end; and (3) descriptions in the archivists' template,
-evaluated on the facts they state. Our code is public; the data stay at EPFL
-under a non-disclosure agreement.
+evaluated on the facts they state (Figure~\ref{fig:pipeline}). Our code is
+public; the data stay at EPFL under a non-disclosure agreement.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_pipeline}
+  \caption{Pipeline. The three learned stages (gray) are trained on the
+  archivists' index and evaluated by cross-validation grouped by video
+  (Section~\ref{sec:results}).}
+  \label{fig:pipeline}
+\end{figure}
 
 % ---------------------------------------------------------------------------
 \section{Data and Evaluation Protocol}
@@ -94,6 +103,7 @@ edges of unindexed parts are \emph{optional}, since nobody judged what
 happens there.
 
 \subsection{Metrics}
+\label{sec:metrics}
 A predicted boundary is correct if it is matched one to one with a required
 boundary within a tolerance $\delta$; predictions inside unindexed parts or
 within $\delta$ of an optional edge are ignored. We sum the counts over the
@@ -118,9 +128,11 @@ task~\cite{trecvid2004}.
 Categories are scored per second of indexed time (accuracy and macro-F1
 over the five frequent categories), so that predicted and archivist segments
 share one time line. Descriptions are scored by chrF~\cite{popovic2015chrf},
-a character n-gram F-score against the archivist text, and by facts: among
-the references that state a programme title, a spoken language or a
-producer, the share of generated descriptions that state the same one.
+a character n-gram F-score against the archivist text; by a semantic score,
+the cosine similarity of E5 or SigLIP~2 text embeddings rescaled so that 0 is
+the similarity with the reference of another tape; and by facts: among the references that
+state a programme title, a spoken language or a producer, the share of
+generated descriptions that state the same one.
 
 \subsection{Protocol}
 All methods are evaluated by 5-fold cross-validation grouped by video. For
@@ -143,8 +155,7 @@ Silero VAD~\cite{silero2021vad} cuts the speech into chunks of at most 29\,s;
 Whisper large-v3-turbo~\cite{radford2023whisper} transcribes each chunk and
 identifies its language, and each chunk gets a WavLM speaker
 embedding~\cite{chen2022wavlm} and a multilingual-E5 embedding of its
-transcript~\cite{wang2024me5}. All pretrained models are frozen and run on
-the EPFL cluster.
+transcript~\cite{wang2024me5}. These models are frozen and run at EPFL.
 
 Almost every boundary is at a cut, but most cuts are not boundaries. The
 candidates are the peaks of the TransNetV2 probability (above 0.05) or of
@@ -167,9 +178,7 @@ side, with a three-sentence definition of a segment, and is asked ``Does a
 new segment start at this edit point? Answer Yes or No.'' The feature is the
 log-odds of ``Yes'' against ``No'' at the first answer token (one forward
 pass, 0.09\,s per candidate), with its margin over the best other candidate
-within 10\,s. The judge never sees a label. Features of the position in the
-tape and of the shot lengths were removed because they lowered the
-cross-validated F1.
+within 10\,s. The judge never sees a label.
 
 \begin{table}[t]
   \centering
@@ -310,10 +319,9 @@ The boosting models overfit: GB reaches 0.776 on its training videos but
 0.446 on new ones. Regularisation narrows the gap from 0.33 (GB) to 0.27
 (GB-slow, GB-bag) and improves the test score. LR barely overfits (gap
 0.05) but underfits: its training F1 (0.455) is below the test F1 of every
-boosting model. The inner validation score is a little below the test score
-(0.440 against 0.466 for GB-bag), as inner models see only three quarters
-of the training videos, so the operating point is not set on an optimistic
-estimate. Class weighting, the usual alternative to threshold tuning,
+boosting model. The inner validation score is slightly pessimistic (0.440
+against 0.466 for GB-bag), as inner models see three quarters of the
+training videos. Class weighting, the usual alternative to threshold tuning,
 lowers the F1 (LR from 0.405 to 0.391, GB-bag from 0.466 to 0.429): it gains
 almost no recall (0.497 against 0.493) and loses precision (0.378 against
 0.446).
@@ -344,8 +352,7 @@ is not an artefact of tuning on the test folds.
 Removing any feature group from the final model lowers its F1 on average
 (Figure~\ref{fig:ablation}). The SigLIP~2 change (sem) matters most
 ($-0.038$, on all five splits), then speaker ($-0.023$) and concept
-($-0.021$). The judge adds 0.011 on every split, although other features
-describe the same frames and speech; colour helps least ($-0.005$, on 3 of
+($-0.021$). The judge adds 0.011 on every split; colour helps least ($-0.005$, on 3 of
 the 5 splits).
 
 \begin{figure}[t]
@@ -386,18 +393,15 @@ it states are right. On the facts, D6 is much better: title 0.257 against
 with $P(\mathrm{D6} > \mathrm{D0}) \geq 0.99$ for all three in a paired
 bootstrap over videos. Free text from the same vision-language model (D2)
 finds few facts: the gain comes from the template and the fields fixed per
-tape. A semantic similarity, rescaled by the similarity with the reference
-of another tape, ranks D6 first with E5 (0.369 against 0.299, $P = 0.98$)
-but D0 first with the SigLIP~2 text encoder (0.195 against 0.134), so it
-cannot decide; the facts remain our main evidence. D6 keeps its advantages
+tape. The semantic score ranks D6 first with E5 (0.369 against 0.299,
+$P = 0.98$) but D0 first with SigLIP~2 (0.195 against 0.134), so it cannot
+decide; the facts remain our main evidence. D6 keeps its advantages
 on the predicted segments of the catalogue.
 
 \begin{table}[t]
   \centering
-  \caption{Descriptions against the archivist ones (English). Facts: among
-  the references that state a title, a spoken language or a producer, the
-  share of generated descriptions that state the same one. Semantic:
-  rescaled similarity with two text encoders.}
+  \caption{Descriptions against the archivist ones (English); metrics in
+  Section~\ref{sec:metrics}.}
   \label{tab:descriptions}
   \footnotesize
   \setlength{\tabcolsep}{3.5pt}
@@ -435,8 +439,8 @@ which is why speaker ranks second in the ablation.
 
 \textbf{What did not help.} Features of content novelty, faces and audio
 events lowered the F1 of GB-bag (0.449 without them, 0.423 with novelty,
-0.440 with all three; three splits): with 741 positives, more features
-mostly add variance. A second judge with more context brought nothing (0.467
+0.440 with all three; three splits), as did the position in the tape and
+shot lengths: with 741 positives, more features mostly add variance. A second judge with more context brought nothing (0.467
 against 0.466), nor did a zero-shot tape category from Qwen3-VL in C9
 (macro-F1 0.650 against 0.649).
 
@@ -446,10 +450,8 @@ standard deviation underestimates the uncertainty on new tapes; the
 come from one selective index accurate to about a second, and each
 description has one reference: chrF rewards formulaic text, the semantic
 score depends on the encoder, and the fact metrics only check the facts the
-archivist stated. Finally, D6 gives only a year written on screen, never a
-guess: its year is right in 70\,\% of the descriptions that give one
-(43\,\% for D0), at a recall not significantly different ($P = 0.66$); in
-an archive catalogue, a missing year is better than an invented one.
+archivist stated; the precision of the stated years is discussed under
+Ethical Risks.
 
 % ---------------------------------------------------------------------------
 \section{Summary}
