@@ -29,7 +29,7 @@ The recordings may only be used for this course, inside EPFL, and must be
 deleted afterwards. In practice:
 
 * videos, labels and every derived file (frames, transcripts, features,
-  predictions) stay on EPFL infrastructure (SCITAS);
+  trained models, predictions) stay on EPFL infrastructure (SCITAS);
 * none of them is ever committed: see `.gitignore`;
 * scripts that may be run by an AI coding assistant print aggregate
   statistics only.
@@ -38,6 +38,11 @@ The data cannot be shared: the videos and the archivists' index were provided by
 a non-disclosure agreement, and any other access to the archive must be requested from the CHC. This repository
 therefore holds the code only: the pipeline can only be rerun by people with access to the team folder on SCITAS
 (`/work/cs-433/nicollier_433`). Without it, the unit tests (fabricated data) still run on any laptop.
+
+For the same reason, the trained models are not in this repository: the final boundary and category models
+(`boundary_model.pkl` and `category_model.pkl`, 3 MB, written by `scripts/pipeline_e2e.py`) are learned from the
+archive and stay on SCITAS. `slurm/reproduce.sbatch` retrains them from the shared signals (see "Reproducing the
+results"). The pretrained models below are public and are not modified.
 
 ## Layout
 
@@ -132,6 +137,24 @@ Exact arguments are in each script's docstring ("Usage"). Jobs without their own
 Feature groups (prefix of the columns of `candidates.pkl`): `cut`, `color`, `sem`, `concept`, `audio`, `speaker`,
 `topic`, `caption` (the base set) and `judge`; `temp`, `novelty`, `face`, `aevent` and `judge2` exist but are not
 used by the final model.
+
+## Pretrained models
+
+All pretrained models are used frozen (no fine-tuning) and run on SCITAS. The Hugging Face models are loaded from the
+team cache `<D>/hf_cache` (offline); elsewhere, `transformers` downloads them from the Hugging Face Hub. Their
+references are in the report.
+
+| Model | Identifier | Used for | Scripts |
+|---|---|---|---|
+| TransNetV2 | `transnetv2-pytorch` package (pretrained weights) | shot transition probability of each frame (`cut`, baseline B3) | `run_transnet.py` |
+| SigLIP 2 | `google/siglip2-so400m-patch16-256` | keyframe embeddings (`sem`, `concept`, categories, descriptions), category prompts, second text encoder of the semantic metric | `run_siglip.py`, `embed_texts.py`, `src/nicollier/semantic.py` |
+| Silero VAD | as bundled in `faster-whisper` | speech regions | `run_whisper.py` |
+| Whisper large-v3-turbo | `openai/whisper-large-v3-turbo` | transcript and language of each speech chunk | `run_whisper.py` |
+| WavLM | `microsoft/wavlm-base-plus-sv` | speaker embeddings (`speaker`) | `run_speech_embeddings.py` |
+| multilingual-E5 | `intfloat/multilingual-e5-base` | transcript embeddings (`topic`, categories), semantic metric | `run_speech_embeddings.py`, `src/nicollier/semantic.py` |
+| Qwen3-VL | `Qwen/Qwen3-VL-8B-Instruct` | boundary judge (`judge`), on-screen text and description fields | `judge_boundaries.py`, `describe_segments.py` (also `run_category_vlm.py`, not used by the final model) |
+| AST | `MIT/ast-finetuned-audioset-10-10-0.4593` | audio events (`aevent`), not used by the final model | `run_audio_events.py` |
+| MTCNN and InceptionResnetV1 | `facenet-pytorch` package (VGGFace2 weights) | faces (`face`), not used by the final model | `run_faces.py` |
 
 ## Reproducing the results
 
