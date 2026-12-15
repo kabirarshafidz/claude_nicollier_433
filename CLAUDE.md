@@ -115,7 +115,8 @@ set), `judge`, plus unused `temp`, `novelty`, `face`, `aevent`, `judge2`.
 - Boundaries, F1 at 2 s, 5-fold CV by video, mean over CV seeds 0 to 4:
   final model **GB-bag on the base groups + `judge`: 0.466** (per seed
   0.4479, 0.4691, 0.4740, 0.4610, 0.4796); GB-slow on the same features
-  0.458; best unsupervised baseline (B4, SigLIP change over 15 s) 0.259.
+  0.458; best unsupervised baseline (B4, SigLIP change over 15 s) 0.256
+  over the same five splits (0.259 on seed 0).
 - End to end (predicted segments): category accuracy 0.856, macro-F1 0.762,
   against 0.840 and 0.721 for one label per video.
 - Final catalogue: 1,507 segments, all format checks pass.

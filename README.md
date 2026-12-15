@@ -14,8 +14,8 @@ All evaluations use cross-validation by video (no video is seen in training and 
 
 * Boundaries, F1 at 2 s: **0.466** (std 0.012 over CV seeds 0 to 4; 0.448 on the first CV split) for the final model
   (GB-bag, a seed ensemble of five gradient boosting models, on the base feature groups + a zero-shot Qwen3-VL
-  judge; see "Final boundary classifier" below), against 0.259 for the best unsupervised baseline (SigLIP 2 change
-  over 15 s, first CV split).
+  judge; see "Final boundary classifier" below), against 0.256 (std 0.002) for the best unsupervised baseline (SigLIP 2
+  change over 15 s) on the same five CV splits.
 * End to end (predicted segments, then predicted categories, first CV split): category accuracy **0.856** and
   macro-F1 **0.762** (weighted by time), against 0.840 and 0.721 for one segment and one label per video.
 * Final catalogue (out-of-fold predictions of the first CV split): 1,507 segments over 100 videos, all format checks
@@ -100,8 +100,8 @@ Scripts, by stage:
 * **Descriptions**: `describe_segments.py`, `predict_producer.py`, `compose_descriptions.py`,
   `eval_descriptions.py`.
 * **Catalogue**: `pipeline_e2e.py`, `write_catalogue.py`, `check_catalogue.py`, `eval_catalogue.py`.
-* **Summaries and checks**: `summarize_models.py`, `summarize_train_val.py`, `summarize_ablation.py`,
-  `summarize_nested.py`, `compare_results.py`, `check_release.py`.
+* **Summaries and checks**: `summarize_models.py`, `summarize_baselines.py`, `summarize_train_val.py`,
+  `summarize_ablation.py`, `summarize_nested.py`, `compare_results.py`, `check_release.py`.
 
 What each script is for: the "Pipeline" table below for the pipeline stages, and "Experiments, summaries and
 exploratory scripts" for the others.
@@ -199,6 +199,8 @@ Used for the results of the report (commands in "Every result, its command and i
 * `nested_selection.py`: choice of the boundary classifier inside the training videos (nested CV).
 * `summarize_models.py`, `summarize_train_val.py`, `summarize_ablation.py`, `summarize_nested.py`: mean and standard
   deviation over the CV seeds of the per-seed tables of the three scripts above.
+* `summarize_baselines.py` (last step of `slurm/baselines_seeds.sbatch`): mean and standard deviation over CV seeds
+  0 to 4 of the baselines B0 to B4 (`eval_baselines.py --seed`, `train_boundaries.py --baselines-only --seed`).
 * `compare_results.py`: compares two folders of result tables (last step of `slurm/reproduce.sbatch`).
 * `check_release.py`: checks before the submission (no data file tracked, file sizes, the GitHub links answer
   without credentials); not part of the pipeline.
@@ -273,7 +275,7 @@ sbatch slurm/reproduce.sbatch
 ### Every result, its command and its value
 
 `<D>` is `/work/cs-433/nicollier_433`, `<W>` is `<D>/users/<you>`. Values are means over CV seeds 0 to 4 unless
-stated; "(CV seed 0)" marks the rows computed on the first split only (the baselines, the categories, the end to
+stated; "(CV seed 0)" marks the rows computed on the first split only (the baselines of `reproduce.sbatch`, the categories, the end to
 end pipeline, the descriptions and the catalogue). The summary scripts are light: run them with the Jed environment
 above and `PYTHONPATH=<W>/code/src`.
 
@@ -282,6 +284,7 @@ above and `PYTHONPATH=<W>/code/src`.
 | Candidates and positives | `sbatch slurm/reproduce.sbatch` (step 1) | log `<W>/logs/nic-repro-<job>.out` | 120,179 candidates, 741 positives |
 | Unsupervised baselines, F1@2s (CV seed 0) | `sbatch slurm/reproduce.sbatch` (step 1) | `<W>/repro/results/boundaries.csv` | B3 TransNetV2 peaks 0.118, B4 SigLIP change 15 s 0.259 |
 | Frame baselines, F1@2s (CV seed 0) | `sbatch slurm/reproduce.sbatch` (step 2) | `<W>/repro/results/baselines.csv` (`tol` 2.0) | B0 uniform 0.019, B1 histogram cuts 0.216, B2 dark frames 0.149, B1+B2 0.161 |
+| Baselines B0 to B4 over CV seeds 0 to 4, F1@2s mean (std) | `sbatch slurm/baselines_seeds.sbatch` (seed 0 repeats the two rows above) | `<W>/baselines/results/baselines_seeds.csv` | B0 uniform 0.019 (0.000), B1 histogram cuts 0.213 (0.004), B2 dark frames 0.147 (0.005), B1+B2 0.161 (0.000), B3 TransNetV2 peaks 0.112 (0.009), B4 SigLIP change 15 s 0.256 (0.002) |
 | Boundary classifiers, F1@2s mean (std) | `sbatch slurm/model_comparison.sbatch`, then `python scripts/summarize_models.py --results-dir <W>/out/results` | `<W>/out/results/model_comparison.csv` | LR 0.405 (0.007), GB 0.446 (0.013), GB-slow 0.458 (0.005), GB-bag 0.466 (0.012) |
 | Train, validation, test F1@2s | `sbatch slurm/train_vs_validation.sbatch`, then `python scripts/summarize_train_val.py --results-dir <W>/out/results` | `<W>/out/results/train_vs_validation.csv` | GB-bag 0.738 / 0.440 / 0.466; GB-slow 0.725 / 0.424 / 0.458; GB 0.776 / 0.412 / 0.446; LR 0.455 / 0.385 / 0.405 |
 | Class weighting, F1@2s | `sbatch slurm/class_weighting.sbatch`, then `python scripts/summarize_models.py --results-dir <W>/out/results --out <W>/out/results/class_weighting.csv` | `<W>/out/results/class_weighting.csv` | LR-bal 0.391, GB-bag-bal 0.429 |

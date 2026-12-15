@@ -13,7 +13,10 @@ Prints and saves aggregate numbers only.
 
 Usage:
     python scripts/eval_baselines.py --labels data/Indexation_selection.csv \
-        --meta outputs/video_meta.csv --frames outputs/frames --out outputs/results
+        --meta outputs/video_meta.csv --frames outputs/frames --out outputs/results [--seed S]
+With --seed S, the videos are split into folds with seed S (the splits of the
+classifiers are seeds 0 to 4) and the table is written to baselines_seed<S>.csv;
+without it, seed 0 and baselines.csv.
 """
 
 from __future__ import annotations
@@ -55,12 +58,13 @@ def main() -> None:
     parser.add_argument("--meta", required=True)
     parser.add_argument("--frames", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--seed", type=int, default=None, help="CV split seed; writes baselines_seed<S>.csv")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
     videos = load_dataset(args.labels, args.meta)
     videos = {f: v for f, v in videos.items() if (args.frames / f"{f}_feats.npz").exists()}
-    folds = make_folds(list(videos))
+    folds = make_folds(list(videos), seed=0 if args.seed is None else args.seed)
     n_req = sum(len(v.reference.required) for v in videos.values())
     print(f"videos with features: {len(videos)}   required boundaries: {n_req}")
 
@@ -124,7 +128,7 @@ def main() -> None:
     pd.set_option("display.width", 200)
     print("\n== Cross-validated boundary detection (micro over held-out folds) ==")
     print(table.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
-    table.to_csv(args.out / "baselines.csv", index=False)
+    table.to_csv(args.out / ("baselines.csv" if args.seed is None else f"baselines_seed{args.seed}.csv"), index=False)
 
     # ---- candidate recall: ceiling for a classifier on top of cuts -------
     print("\n== Candidate recall (share of required boundaries with a candidate within tol) ==")

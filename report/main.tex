@@ -45,8 +45,8 @@ Learning Editorial Segments in the Claude Nicollier Video Archive}
   gradient boosting models classifies candidate cuts from visual and speech
   features and the answer of a zero-shot vision-language model. Under
   cross-validation grouped by video, it finds the boundaries with an F1 of
-  0.466 at 2\,s (0.448 on the first split, where the best baseline reaches
-  0.259). On the predicted segments, a hierarchical category model is right for
+  0.466 at 2\,s, against 0.256 for the best baseline on the same five
+  splits. On the predicted segments, a hierarchical category model is right for
   85.6\,\% of the indexed time (84.0\,\% with one label per tape), and our
   descriptions state the right title, language and producer more often than a
   copy of the nearest description.
@@ -64,7 +64,7 @@ produce such an index automatically.
 
 The hard part is the segmentation. An archivist segment is an editorial unit (a
 report, an interview, a training session) with many camera cuts inside, so shot
-detection alone fails: the TransNetV2 shot detector reaches an F1 of only 0.118
+detection alone fails: the TransNetV2 shot detector reaches an F1 of only 0.112
 on our boundaries. The task is closer to the story segmentation of
 news~\cite{trecvid2004} and to scene and event boundary
 detection~\cite{rao2020scene,shou2021gebd}, here on heterogeneous tapes in four
@@ -138,8 +138,8 @@ share of generated descriptions that state the same one.
 
 \subsection{Protocol}
 All methods are evaluated by 5-fold cross-validation grouped by video (one per
-tape). For the boundary classifiers, the split is repeated with five seeds (0
-to 4), and we report the mean and standard deviation over the splits;
+tape). For the boundary baselines and classifiers, the split is repeated with five
+seeds (0 to 4), and we report the mean and standard deviation over the splits;
 everything else uses the first split. The threshold and the minimal gap are
 chosen inside the training folds, and so is the model in
 Section~\ref{sec:selection}; Appendix~\ref{app:details} lists the choices made
@@ -261,17 +261,18 @@ D0 copies the whole description of that segment.
 \section{Results}
 \label{sec:results}
 % Sources of the numbers (result folders on the cluster, see the README): the
-% reference run of slurm/reproduce.sbatch (baselines, categories, end to end,
-% descriptions), the model comparison, class weighting and train versus
+% reference run of slurm/reproduce.sbatch (categories, end to end,
+% descriptions), the baselines on five splits (slurm/baselines_seeds.sbatch),
+% the model comparison, class weighting and train versus
 % validation runs, and the nested selection, ablation and SigLIP 2 semantic
 % metric runs.
 
 \subsection{Boundaries: baselines and models}
 Table~\ref{tab:boundaries} compares all methods on held-out videos. Cut
-detectors are weak: the best, B1, reaches an F1 of 0.216 at 2\,s, as most cuts
-are not boundaries (precision 0.235); the uniform grid B0 gives the chance
+detectors are weak: the best, B1, reaches an F1 of 0.213 at 2\,s, as most cuts
+are not boundaries (precision 0.236); the uniform grid B0 gives the chance
 level (0.019). The SigLIP~2 change over 15\,s (B4) is the best baseline
-(0.259). Learning on the candidates raises the F1 to 0.405 with LR and to 0.466
+(0.256). Learning on the candidates raises the F1 to 0.405 with LR and to 0.466
 with GB-bag (0.448 on the first split, above the 95\,\% bootstrap interval of
 B4 on that split, [0.18, 0.34]). Its recall is 0.49 (ceiling 0.925) and its
 precision 0.45. Regularisation adds 0.012 (GB to GB-slow) and the seed ensemble
@@ -279,9 +280,9 @@ precision 0.45. Regularisation adds 0.012 (GB to GB-slow) and the seed ensemble
 
 \begin{table}[t]
   \centering
-  \caption{Boundary detection, 5-fold CV by video. Baselines: first split.
-  Classifiers: mean over five splits, with the standard deviation of the F1
-  at 2\,s in parentheses. P and R: precision and recall at 2\,s.}
+  \caption{Boundary detection, 5-fold CV by video: mean over five splits,
+  with the standard deviation of the F1 at 2\,s in parentheses. P and R:
+  precision and recall at 2\,s.}
   \label{tab:boundaries}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
@@ -289,12 +290,12 @@ precision 0.45. Regularisation adds 0.012 (GB to GB-slow) and the seed ensemble
     \toprule
     Method & F1@1\,s & F1@2\,s & F1@5\,s & P & R \\
     \midrule
-    B0 uniform & .010 & .019 & .046 & .010 & .404 \\
-    B1 histogram cuts & .154 & .216 & .234 & .235 & .200 \\
-    B2 dark frames & .089 & .149 & .200 & .126 & .181 \\
-    B1+B2 & .127 & .161 & .194 & .110 & .301 \\
-    B3 TransNetV2 & .095 & .118 & .146 & .070 & .383 \\
-    B4 SigLIP~2 change & .204 & .259 & .288 & .195 & .383 \\
+    B0 uniform & .010 & .019 (.000) & .046 & .010 & .404 \\
+    B1 histogram cuts & .154 & .213 (.004) & .228 & .236 & .194 \\
+    B2 dark frames & .086 & .147 (.005) & .200 & .125 & .179 \\
+    B1+B2 & .127 & .161 (.000) & .194 & .110 & .301 \\
+    B3 TransNetV2 & .091 & .112 (.009) & .137 & .066 & .383 \\
+    B4 SigLIP~2 change & .203 & .256 (.002) & .286 & .190 & .394 \\
     \midrule
     LR & .328 & .405 (.007) & .440 & .378 & .436 \\
     LR-bal & .320 & .391 (.006) & .431 & .350 & .446 \\
@@ -382,7 +383,9 @@ copies a complete description of another tape, but D0 finds only 9\,\% of the
 reference titles. On the facts, D6 is much better: title 0.257 against 0.087,
 spoken language 0.774 against 0.406, producer 0.634 against 0.493, with
 $P(\mathrm{D6} > \mathrm{D0}) \geq 0.99$ for all three in a paired bootstrap
-over videos. Free text from the same vision-language model (D2) finds fewer
+over videos. Its stated facts are also more precise
+(Table~\ref{tab:precision}): title 0.267 against 0.083, year 0.701 against
+0.433, producer 0.571 against 0.462. Free text from the same vision-language model (D2) finds fewer
 titles than D6 and almost no producer in the template's wording, which our
 metric requires. The semantic score ranks D6 first with E5 (0.369 against
 0.299, $P = 0.98$) but D0 first with SigLIP~2 (0.195 against 0.134), so it
@@ -392,7 +395,7 @@ the predicted segments of the catalogue.
 \begin{table}[t]
   \centering
   \caption{Descriptions against the archivist ones (English); metrics in
-  Section~\ref{sec:metrics}.}
+  Section~\ref{sec:metrics}, precision in Table~\ref{tab:precision}.}
   \label{tab:descriptions}
   \footnotesize
   \setlength{\tabcolsep}{3.5pt}
@@ -447,10 +450,10 @@ metrics only check the facts the archivist stated.
 \label{sec:summary}
 We learned to write a catalogue in the archivists' format and produced it out
 of fold for 100 tapes. A gradient boosting ensemble with a zero-shot judge
-finds boundaries with an F1 of 0.466 at 2\,s (0.448 on the first split, against
-0.259 for the best baseline), which a nested model selection confirms (0.465),
+finds boundaries with an F1 of 0.466 at 2\,s (0.256 for the best baseline on the
+same splits), which a nested model selection confirms (0.465),
 and the categories and description facts beat their baselines: archivists get a
-draft to correct.
+draft to correct, although we did not measure how much time it saves them.
 
 % ---------------------------------------------------------------------------
 % Outside the 4-page limit from here: this section starts on page 5.
@@ -491,8 +494,8 @@ happens'' text of another segment only for predicted cutaways, whose
 descriptions are formulaic, never for the other segments. We report the
 precision of the stated titles, years and producers and deliver the catalogue
 as a draft that an archivist must validate. One barrier remains: without a
-study with the archivists, we could not measure how much they would trust the
-draft; with only 22\,\% of the titles stated in the catalogue correct, every
+study with the archivists, we could not measure how much time the draft saves them or how much
+they would trust it; with only 22\,\% of the titles stated in the catalogue correct, every
 title must still be checked.
 
 \section*{Acknowledgements}
@@ -532,7 +535,9 @@ stage from the candidate table to the scores of the catalogue, except the
 producer classifier and the composition of the descriptions, was rerun from a
 second account with identical results (12 of 12 result files); the signals, the
 judge scores and the descriptions, computed once, were read from the shared
-folder.
+folder. The baselines on the four other splits were run once, on 15 December
+(\texttt{slurm/baselines\_seeds.sbatch}), which repeats the reference values on
+the first split.
 
 \section{Contributions}
 \label{app:contrib}
@@ -666,6 +671,10 @@ descriptions that state a fact, the share where it is the one of the reference.
     \bottomrule
   \end{tabular}
 \end{table}
+
+\textbf{Examples.} The recordings may only be used internally at EPFL, and
+this report is public with its repository: we therefore show no frames,
+transcripts or descriptions from the archive, only aggregate results.
 
 \textbf{Bootstrap.} Videos are resampled 2,000 times for the boundaries and 500
 times otherwise (seed 0, percentiles).
