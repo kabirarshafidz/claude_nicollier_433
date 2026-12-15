@@ -1,0 +1,21 @@
+% Overview of the pipeline (counts and scores only, from the result files).
+\begin{tikzpicture}[
+    font=\scriptsize, >={Stealth[length=1.6mm]}, node distance=2.2mm,
+    box/.style={draw=black!60, rounded corners=1pt, align=center, inner sep=1.8pt, minimum height=7.5mm},
+    stage/.style={box, fill=black!12, draw=black},
+  ]
+  \node[box, text width=16mm] (tapes) {\textbf{Archive}\\100 tapes, 108\,h};
+  \node[box, text width=27mm, right=of tapes] (signals) {\textbf{Frozen models}\\TransNetV2, SigLIP~2,\\Whisper, WavLM, E5};
+  \node[box, text width=29mm, right=of signals] (cands) {\textbf{Candidate cuts}\\120,179, 50 features\\with a Qwen3-VL judge};
+  \node[stage, text width=19mm, below=3.8mm of tapes.south west, anchor=north west] (bound)
+    {\textbf{1. Boundaries}\\GB-bag\\F1@2\,s 0.466};
+  \node[stage, text width=19mm, right=of bound] (cat) {\textbf{2. Categories}\\hierarchical C9\\accuracy 0.856};
+  \node[stage, text width=20.5mm, right=of cat] (desc) {\textbf{3. Descriptions}\\Qwen3-VL fields\\in a template};
+  \node[box, text width=13mm, right=of desc] (catalogue) {\textbf{Catalogue}\\1,507\\segments};
+  \draw[->] (tapes) -- (signals);
+  \draw[->] (signals) -- (cands);
+  \draw[->] (cands.south) -- ++(0,-1.2mm) -| (bound.north);
+  \draw[->] (bound) -- (cat);
+  \draw[->] (cat) -- (desc);
+  \draw[->] (desc) -- (catalogue);
+\end{tikzpicture}

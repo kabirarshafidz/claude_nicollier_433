@@ -1,14 +1,14 @@
-% Categories over indexed time: one segment per video (E0), archivists' segments (E1) and predicted
+% Categories over indexed time: one label per tape (E0), archivists' segments (E1) and predicted
 % segments (E2, full pipeline), with 95 % bootstrap intervals over videos.
 % Source: results/end_to_end.csv (scripts/pipeline_e2e.py, step 5 of slurm/reproduce.sbatch).
 \begin{tikzpicture}
 \begin{axis}[
-  width=\columnwidth, height=4.2cm, ybar, bar width=7pt,
+  width=\columnwidth, height=3.3cm, ybar, bar width=7pt,
   symbolic x coords={E0,E1,E2}, xtick=data,
   x tick label style={font=\scriptsize, align=center},
-  xticklabels={{E0: one segment\\per video}, {E1: archivists'\\segments}, {E2: predicted\\segments}},
+  xticklabels={{E0: one label\\per tape}, {E1: archivists'\\segments}, {E2: predicted\\segments}},
   ylabel={score}, ylabel style={font=\scriptsize}, yticklabel style={font=\scriptsize},
-  ymin=0.5, ymax=1.0, enlarge x limits=0.25,
+  ymin=0, ymax=1.0, ytick={0,0.2,0.4,0.6,0.8,1}, enlarge x limits=0.25,
   legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south, draw=none, legend columns=2},
 ]
 \addplot[fill=gray!60, draw=black, error bars/.cd, y dir=both, y explicit,
