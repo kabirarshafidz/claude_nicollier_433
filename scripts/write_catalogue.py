@@ -1,11 +1,14 @@
 """Final catalogue: predicted segments, categories and descriptions, in the
 format of the archivists' index.
 
-Usage:
-    python scripts/write_catalogue.py --meta outputs/video_meta.csv --out outputs \
-        --descriptions outputs/describe_pred/vlm_fields_prop.json
+Reads the predicted segments and categories of scripts/pipeline_e2e.py
+(<out>/cache/pred_segments.pkl) and the descriptions given in --descriptions.
 
-Writes outputs/catalogue/catalogue_described.xlsx (stays on SCITAS). Prints counts only.
+Usage (final descriptions D6, vlm_hybrid, as in slurm/reproduce.sbatch, step 7):
+    python scripts/write_catalogue.py --meta outputs/video_meta.csv --out outputs \
+        --descriptions outputs/describe_pred/vlm_hybrid.json
+
+Writes <out>/catalogue/catalogue_described.xlsx (stays on SCITAS). Prints counts only.
 """
 
 from __future__ import annotations

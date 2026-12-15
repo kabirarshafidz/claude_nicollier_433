@@ -1,19 +1,36 @@
 """Category classification of the indexed segments, and text-to-segment
 retrieval, using the archivists' segment boundaries (oracle segmentation).
 
-Category classification (5-fold cross-validation over videos; the two rare
-categories with 2 segments each are excluded):
+Category classification (5-fold cross-validation over videos, split of ``--seed``;
+the two rare categories with 2 segments each are excluded):
   C0  majority class
   C1  zero-shot SigLIP 2: most similar category prompt, no training
   C2  logistic regression on the mean SigLIP embedding of the segment
   C3  gradient boosting on hand-crafted features (duration, speech,
       languages, cut rate, darkness) + zero-shot similarities
   C4  logistic regression on embedding + hand-crafted features
+  C5  C4 + video context (mean SigLIP embedding and tape-level features of the tape)
+  C6  C5 + speech content (mean E5 embeddings of the transcript of the segment and of
+      the tape) and speaker dynamics
+  C7  C6 probabilities, then one content category per tape: the segments not predicted
+      as cutaways all get the category of highest duration-weighted mean probability
+  C8  hierarchical model (src/nicollier/category_model.py): cutaway or content per
+      segment, then one content category per tape from tape-level features
+  C9  C8 with the tape's mean SigLIP and E5 embeddings in the per-tape step (stronger
+      regularization); the category model of scripts/pipeline_e2e.py
+  C10 C9 + the zero-shot Qwen3-VL tape category probabilities (scripts/run_category_vlm.py)
 
 Retrieval: each English (or French) description of the index is used as a
 query against all segments (mean SigLIP image embedding); we report
 Recall@k and the median rank of the described segment. A retrieved segment
 with exactly the same description text counts as correct.
+
+With ``--seed`` 0 (the default), writes <out>/results/categories.csv and retrieval.csv,
+and <out>/cache/segments.pkl, segment_emb.npy and category_oof.pkl: the out-of-fold
+predictions of the method with the highest macro-F1 among C0 to C10 (the first in the
+order above in case of a tie; "unknown" for the rare categories), which
+describe_segments.py and compose_descriptions.py read on the archivists' segments.
+With another seed (repeated-CV check), writes <out>/results/categories_seed<seed>.csv only.
 
 Prints and saves aggregate numbers only.
 

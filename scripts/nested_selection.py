@@ -1,11 +1,13 @@
 """Nested selection of the boundary classifier on the final feature set (base groups + zero-shot judge).
 
-The final classifier (GB-bag) was chosen by `tune_boundaries.py` on an older feature set and one CV
-split. Here the choice is redone on the final features, inside the training videos only: in each outer
-fold, every candidate classifier is scored by inner 4-fold cross-validation on the training videos
-(F1 at 2 s of the best operating point), and the candidate with the highest inner F1 is the one whose
-held-out scores are used for that fold. The F1 of this nested selection estimates the whole procedure,
-choice included; each candidate is also evaluated as a fixed choice on the same outer folds.
+`tune_boundaries.py` chose the base configuration (GB-slow) on an older feature set and one CV split;
+GB-bag, the mean of five GB-slow models with different seeds, each drawing half of the features at
+every split, became the final classifier after a comparison on the five CV splits. Here the choice is
+redone on the final features, inside the training videos only: in each outer fold, every candidate
+classifier is scored by inner 4-fold cross-validation on the training videos (F1 at 2 s of the best
+operating point), and the candidate with the highest inner F1 is the one whose held-out scores are
+used for that fold. The F1 of this nested selection estimates the whole procedure, choice included;
+each candidate is also evaluated as a fixed choice on the same outer folds.
 
 Same data, folds and feature columns as `compare_feature_sets.py --mode base --extra judge`.
 

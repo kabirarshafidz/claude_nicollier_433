@@ -159,7 +159,8 @@ def search_operating_point(table: pd.DataFrame, scores: np.ndarray, videos, file
 
 
 def run_method(name, table, columns, kind, videos, folds, score_column=None):
-    """Outer CV. ``kind`` is LR / GB, or None for an unsupervised score column."""
+    """Outer CV. ``kind`` is a kind of ``make_model`` (LR, LR-bal, GB, GB-slow, GB-slow-mf, GB-bag,
+    GB-bag-bal, GB-bag10; any other name gives GB), or None for an unsupervised score column."""
     start = time.time()
     train_rows = table["label"].to_numpy() >= 0
     y = table["label"].to_numpy()

@@ -165,6 +165,5 @@ and a single figure. Therefore:
 - Library code in `src/nicollier/`; command-line entry points in
   `scripts/` with a docstring that has a "Usage" section; Slurm jobs in
   `slurm/`; unit tests in `tests/` on fabricated data only.
-- Local tests (laptop, no data): `python -m venv .venv`, then
-  `.venv/bin/pip install numpy pandas scikit-learn pillow openpyxl pytest`,
-  then `.venv/bin/python -m pytest -q --ignore=tests/test_video.py`.
+- Local tests (laptop, no data): follow the README, section "Setup",
+  "Laptop (unit tests only, no data)".

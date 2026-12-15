@@ -1,7 +1,7 @@
 """Text prompts describing the visual content of each category of the index,
 used for zero-shot classification with SigLIP 2 and as interpretable
-"concept" features. Written from the category names only, before looking at
-any classification result."""
+"concept" features. Written by hand before looking at any classification
+result, and fixed for all folds."""
 
 CATEGORY_PROMPTS: dict[str, list[str]] = {
     "Conférence": [

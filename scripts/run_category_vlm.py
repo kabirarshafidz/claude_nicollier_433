@@ -2,10 +2,10 @@
 
 Each tape is cut into ``CHUNKS`` equal parts. For each part, the model sees 4
 keyframes spread over it and the first words spoken in it, and answers a
-multiple-choice question whose options were written from the category names
-only (like the SigLIP prompts of nicollier/prompts.py). The probabilities of
-the answer letters at the first answer token (one forward pass) are the
-features; they never depend on a label or on the segmentation.
+multiple-choice question whose options were written by hand (like the SigLIP
+prompts of nicollier/prompts.py). The probabilities of the answer letters at
+the first answer token (one forward pass) are the features; they never depend
+on a label or on the segmentation.
 
 Writes ``<out>/category_vlm/<file_id>.npz`` (starts, ends, probs (CHUNKS, 4),
 classes). Aggregate timings only on stdout.

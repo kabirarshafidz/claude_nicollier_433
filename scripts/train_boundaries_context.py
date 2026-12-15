@@ -1,9 +1,10 @@
 """Two-stage (stacked) boundary classifier.
 
-Stage 1 is the final GB model of train_boundaries.py (without temporal
-features). Stage 2 is a second GB model that sees, for each candidate, the
-stage-1 scores of the candidates around it (nicollier.boundary_context),
-with or without the original features.
+Stage 1 is the GB model of train_boundaries.py (kind GB, without temporal
+features; the final boundary classifier is GB-bag). Stage 2 is a second GB
+model that sees, for each candidate, the stage-1 scores of the candidates
+around it (nicollier.boundary_context), with or without the original
+features.
 
 Nesting (no score of a held-out video is used to fit anything):
   outer fold k: stage-1 out-of-fold scores on the training videos (inner

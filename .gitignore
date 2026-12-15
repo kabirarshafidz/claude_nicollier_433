@@ -39,3 +39,13 @@ venvs/
 
 # Task files sent to team members (never committed)
 tasks/
+
+# LaTeX build files of the report (report/main.pdf is not ignored)
+report/**/*.aux
+report/**/*.log
+report/**/*.bbl
+report/**/*.blg
+report/**/*.out
+report/**/*.synctex.gz
+report/**/*.fls
+report/**/*.fdb_latexmk
