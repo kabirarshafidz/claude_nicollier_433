@@ -20,6 +20,10 @@ Prints and saves aggregate numbers only.
 Usage:
     python scripts/train_boundaries.py --labels data/Indexation_selection.csv \
         --meta outputs/video_meta.csv --out outputs [--ablation] [--rebuild [--features-only]]
+    python scripts/train_boundaries.py --labels data/Indexation_selection.csv \
+        --meta outputs/video_meta.csv --out outputs --baselines-only --seed S
+The second form scores only B3 and B4, on the folds of CV seed S (the splits of
+the classifiers are seeds 0 to 4), and writes results/boundary_baselines_seed<S>.csv.
 """
 
 from __future__ import annotations
@@ -283,12 +287,14 @@ def main() -> None:
     parser.add_argument("--ablation", action="store_true")
     parser.add_argument("--rebuild", action="store_true")
     parser.add_argument("--features-only", action="store_true", help="build the candidate table and stop")
+    parser.add_argument("--seed", type=int, default=0, help="CV split seed (default 0)")
+    parser.add_argument("--baselines-only", action="store_true", help="score B3 and B4 only")
     args = parser.parse_args()
 
     videos = load_dataset(args.labels, args.meta)
     needed = ("frames/{}_feats.npz", "transnet/{}.npz", "siglip/{}.npz", "whisper/{}.json")
     videos = {f: v for f, v in videos.items() if all((args.out / p.format(f)).exists() for p in needed)}
-    folds = make_folds(list(videos))
+    folds = make_folds(list(videos), seed=args.seed)
     print(f"videos with all signals: {len(videos)}", flush=True)
 
     table = build_table(args, videos)
@@ -311,11 +317,21 @@ def main() -> None:
     if args.features_only:
         return
 
-    results = [
+    baselines = [
         run_method("B3 TransNetV2 peaks", table, columns, None, videos, folds, score_column="cut_transnet"),
         run_method(
             "B4 SigLIP change 15 s (unsupervised)", table, columns, None, videos, folds, score_column="sem_change_15s"
         ),
+    ]
+    if args.baselines_only:
+        res = pd.DataFrame([{k: v for k, v in r.items() if not k.startswith("_")} for r in baselines])
+        res.insert(1, "seed", args.seed)
+        (args.out / "results").mkdir(parents=True, exist_ok=True)
+        res.to_csv(args.out / "results" / f"boundary_baselines_seed{args.seed}.csv", index=False)
+        pd.set_option("display.width", 250)
+        print("\n" + res.drop(columns="operating_points").to_string(index=False, float_format=lambda x: f"{x:.3f}"))
+        return
+    results = baselines + [
         run_method("LR all features", table, columns, "LR", videos, folds),
         run_method("GB all features", table, columns, "GB", videos, folds),
     ]
@@ -340,7 +356,9 @@ def main() -> None:
 
     res = pd.DataFrame([{k: v for k, v in r.items() if not k.startswith("_")} for r in results])
     (args.out / "results").mkdir(parents=True, exist_ok=True)
-    res.to_csv(args.out / "results" / "boundaries.csv", index=False)
+    res.to_csv(
+        args.out / "results" / ("boundaries.csv" if args.seed == 0 else f"boundaries_seed{args.seed}.csv"), index=False
+    )
     pd.set_option("display.width", 250)
     print("\n" + res.drop(columns="operating_points").to_string(index=False, float_format=lambda x: f"{x:.3f}"))
 
