@@ -151,8 +151,7 @@ and a single figure. Therefore:
   then a pull request into `main`. Only Elias pushes to `main`, to merge.
 - Commit messages: English, imperative, one logical change per commit. No
   empty or padding commits; never rewrite published history.
-- AI usage is declared in the appendix of the report (course rule): Claude
-  Code wrote most of the code under the team's supervision.
+- AI usage is declared in the appendix of the report (course rule).
 - Put task files in `tasks/` (ignored by git); never commit them.
 - The whole code base is formatted with black 24.8.0 (line length 120, set
   in `pyproject.toml`). Run `black <file>` on every Python file you change;
