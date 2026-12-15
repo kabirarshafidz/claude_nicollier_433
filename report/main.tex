@@ -9,19 +9,21 @@
 \pgfplotsset{compat=1.18}
 \usetikzlibrary{positioning,arrows.meta}
 \usepackage{hyperref}
-\hypersetup{hidelinks}
+\hypersetup{
+  hidelinks,
+  pdftitle={From Raw Tapes to a Searchable Catalogue: Learning Editorial
+    Segments in the Claude Nicollier Video Archive},
+  pdfauthor={Hafidz Arsha Kabira, Elias Rafoul, Pablo Vallbona},
+}
 
 % Page limit: sections I to VI must fit in 4 pages. The ethical risks
 % section, the acknowledgements, the references and the appendices may go
 % on extra pages (course rules).
 %
-% Numbers: every number comes from a result file written by a committed
-% script (see README). Nothing from the archive itself (titles, producers,
-% names, transcripts, frames) may appear in this report (NDA).
-
-% Planned content, shown in gray in the PDF. Remove every \plan before the
-% submission: `grep -n '\\plan{' report/main.tex` must print nothing.
-\newcommand{\plan}[1]{\textcolor{gray}{\textit{[Plan: #1]}}}
+% Numbers: the scores were printed by scripts of the repository, in result
+% files or job logs (see Appendix A and the README). Nothing from the archive
+% itself (titles, producers, names, transcripts, frames) may appear in this
+% report (NDA).
 
 \begin{document}
 \title{From Raw Tapes to a Searchable Catalogue:\\
@@ -36,16 +38,16 @@ Learning Editorial Segments in the Claude Nicollier Video Archive}
 \maketitle
 
 \begin{abstract}
-  The EPFL Cultural Heritage \& Conservation Platform holds 108 hours of
-  digitised tapes from the archive of astronaut Claude Nicollier, with no
-  index to search them. We learn to write the archivists' catalogue:
-  editorial segments, each with a category and a description. Since a
-  segment contains many camera cuts, we classify candidate cuts with bagged
-  gradient boosting on visual and speech features and on the answer of a
-  zero-shot vision-language model. Under cross-validation grouped by video,
-  the classifier finds the boundaries with an F1 of 0.466 at 2\,s, against 0.259 for the
-  best unsupervised baseline. On these predicted segments, a hierarchical
-  category model is right for 85.6\,\% of the indexed time, and our
+  The EPFL Cultural Heritage \& Conservation Platform has digitised the tape
+  archive of astronaut Claude Nicollier. From 100 tapes (108 hours) with a
+  selective index written by archivists, we learn to write their catalogue:
+  editorial segments, each with a category and a description. An ensemble of
+  gradient boosting models classifies candidate cuts from visual and speech
+  features and the answer of a zero-shot vision-language model. Under
+  cross-validation grouped by video, it finds the boundaries with an F1 of
+  0.466 at 2\,s (0.448 on the first split, where the best baseline reaches
+  0.259). On the predicted segments, a hierarchical category model is right for
+  85.6\,\% of the indexed time (84.0\,\% with one label per tape), and our
   descriptions state the right title, language and producer more often than a
   copy of the nearest description.
 \end{abstract}
@@ -54,30 +56,31 @@ Learning Editorial Segments in the Claude Nicollier Video Archive}
 \section{Introduction}
 \label{sec:intro}
 The EPFL Cultural Heritage \& Conservation Platform (CHC) has digitised the
-video archive of Claude Nicollier, the first Swiss astronaut. Without an
-index, its television programmes, press conferences, training sessions and
-space missions cannot be searched, and indexing them by hand is slow. For
-the 100 tapes we received, archivists wrote a selective index: segments with
-start and end timecodes, a category and a description in French and
-English. Our goal is to produce such an index automatically.
+video archive of Claude Nicollier, the first Swiss astronaut. Without an index,
+it cannot be searched, and indexing it by hand is slow. For the 100 tapes we
+received, archivists wrote a selective index: segments with start and end
+timecodes, a category and a description in French and English. Our goal is to
+produce such an index automatically.
 
-The hard part is the segmentation. An archivist segment is an editorial unit
-(a report, an interview, a training session) with many camera cuts inside,
-so shot detection alone fails: the TransNetV2 shot detector reaches an F1 of
-only 0.118 on our boundaries. The task is closer to the story segmentation
-of news~\cite{trecvid2004}, here on heterogeneous tapes in four languages
-with only 741 positive examples. We contribute (1) a boundary classifier on
-candidate cuts, with multimodal features and a zero-shot vision-language
-judge, compared with six baselines and three other classifiers, with a nested
-model selection, a fit diagnosis and a leave-one-group-out ablation; (2) a
-hierarchical category model evaluated end to end; and (3) descriptions in the archivists' template,
-evaluated on the facts they state (Figure~\ref{fig:pipeline}). Our code is
-public; the data stay at EPFL under a non-disclosure agreement.
+The hard part is the segmentation. An archivist segment is an editorial unit (a
+report, an interview, a training session) with many camera cuts inside, so shot
+detection alone fails: the TransNetV2 shot detector reaches an F1 of only 0.118
+on our boundaries. The task is closer to the story segmentation of
+news~\cite{trecvid2004} and to scene and event boundary
+detection~\cite{rao2020scene,shou2021gebd}, here on heterogeneous tapes in four
+languages with only 741 positive examples. We contribute (1) a boundary
+classifier on candidate cuts, with multimodal features and a zero-shot
+vision-language judge, compared with six baselines and three other classifiers,
+with a nested model selection, a fit diagnosis and a leave-one-group-out
+ablation; (2) a hierarchical category model evaluated end to end; and (3)
+descriptions in the archivists' template, evaluated on the facts they state
+(Figure~\ref{fig:pipeline}). Our code is public (Appendix~\ref{app:software});
+the data stay at EPFL under a non-disclosure agreement.
 
 \begin{figure}[t]
   \centering
   \input{figures/fig_pipeline}
-  \caption{Pipeline. The three learned stages (gray) are trained on the
+  \caption{Pipeline. The three learned stages (grey) are trained on the
   archivists' index and evaluated by cross-validation grouped by video
   (Section~\ref{sec:results}).}
   \label{fig:pipeline}
@@ -89,18 +92,17 @@ public; the data stay at EPFL under a non-disclosure agreement.
 
 \subsection{The archive}
 The 100 tapes last 108.5\,h (74 NTSC tapes at 29.97\,fps, 26 PAL tapes at
-25\,fps) and are spoken in French, German, English and Italian. Their index
+25\,fps) and contain speech in French, German, English and Italian. Their index
 has 1,165 segments in very unbalanced categories: programme (674), cutaway
-(314: title cards, test patterns, countdowns), conference (137), training
-(18), space (18), family (2) and interview (2). A segment is an editorial
-unit, not a shot: its median length is 72\,s for a programme and 10\,min for
-a training session.
+(314: title cards, test patterns, countdowns), conference (137), training (18),
+space (18), family (2) and interview (2). A segment is an editorial unit, not a
+shot: its median length is 72\,s for a programme and 10\,min for a training
+session.
 
 The index is selective: 264 gaps between segments (median 33\,s) and some
 starts and ends of tapes are not indexed; 93.1\,h are indexed. Two segments at
-most 1\,s apart share a \emph{required} boundary (801 in total); the 653
-edges of unindexed parts are \emph{optional}, since nobody judged what
-happens there.
+most 1\,s apart share a \emph{required} boundary (801 in total); the edges of
+unindexed parts are \emph{optional}, since nobody judged what happens there.
 
 \subsection{Metrics}
 \label{sec:metrics}
@@ -119,29 +121,31 @@ task~\cite{trecvid2004}.
   \centering
   \input{figures/fig_alignment}
   \caption{Share of the 801 required boundaries with a visual cut (black)
-  or one of our candidates (gray, Section~\ref{sec:method}) within a given
-  tolerance. The gray curve bounds the recall of any classifier that picks
+  or one of our candidates (grey, Section~\ref{sec:method}) within a given
+  tolerance. The grey curve bounds the recall of any classifier that picks
   boundaries among the candidates; the dotted line marks our main tolerance.}
   \label{fig:alignment}
 \end{figure}
 
-Categories are scored per second of indexed time (accuracy and macro-F1
-over the five frequent categories), so that predicted and archivist segments
-share one time line. Descriptions are scored by chrF~\cite{popovic2015chrf},
-a character n-gram F-score against the archivist text; by a semantic score,
-the cosine similarity of E5 or SigLIP~2 text embeddings, rescaled so that 0
-is the similarity with the reference of another tape; and by facts: among
-the references that state a programme title, a spoken language or a producer, the share of
-generated descriptions that state the same one.
+Categories are scored per second of indexed time (accuracy and macro-F1 over
+the five frequent categories), so that predicted and archivist segments share
+one timeline. Descriptions are scored by chrF~\cite{popovic2015chrf}, a
+character n-gram F-score against the archivist text; by a semantic score, the
+cosine similarity of E5 or SigLIP~2 text embeddings, rescaled so that 0 is the
+similarity with the reference of another tape; and by facts: among the
+references that state a programme title, a spoken language or a producer, the
+share of generated descriptions that state the same one.
 
 \subsection{Protocol}
-All methods are evaluated by 5-fold cross-validation grouped by video. For
-the boundaries, the split is repeated with five seeds (0 to 4), and we report
-the mean and standard deviation over the splits. Every choice
-(hyper-parameters, threshold, minimal gap, model) is made inside the training
-folds. Confidence intervals and paired comparisons use a bootstrap over
+All methods are evaluated by 5-fold cross-validation grouped by video (one per
+tape). For the boundary classifiers, the split is repeated with five seeds (0
+to 4), and we report the mean and standard deviation over the splits;
+everything else uses the first split. The threshold and the minimal gap are
+chosen inside the training folds, and so is the model in
+Section~\ref{sec:selection}; Appendix~\ref{app:details} lists the choices made
+outside them. Confidence intervals and paired comparisons use a bootstrap over
 videos~\cite{efron1993bootstrap}, since the segments of one tape are not
-independent.
+independent; $P(A > B)$ is the share of resamples where $A$ beats $B$.
 
 % ---------------------------------------------------------------------------
 \section{Method}
@@ -155,36 +159,34 @@ Silero VAD~\cite{silero2021vad} cuts the speech into chunks of at most 29\,s;
 Whisper large-v3-turbo~\cite{radford2023whisper} transcribes each chunk and
 identifies its language, and each chunk gets a WavLM speaker
 embedding~\cite{chen2022wavlm} and a multilingual-E5 embedding of its
-transcript~\cite{wang2024me5}. These models are frozen and run at EPFL.
+transcript~\cite{wang2024me5}. These frozen models run at EPFL.
 
-Almost every boundary is at a cut, but most cuts are not boundaries. The
-candidates are the peaks of the TransNetV2 probability (above 0.05) or of
-the histogram distance between consecutive frames (above 0.1), and the ends
-of runs of dark frames, merged when closer than 0.5\,s: 120,179 candidates
-(18.5 per minute), with one within 2\,s of 92.5\,\% of the required
-boundaries. A candidate is positive if it is matched one to one with a
-required boundary within 2\,s (741 positives, 0.6\,\%); candidates in
-unindexed parts, near their edges or near an already matched boundary are
-left out of training.
+Most boundaries are at a cut, but most cuts are not boundaries. The candidates
+are the peaks of the TransNetV2 probability (above 0.05) or of the histogram
+distance between consecutive frames (above 0.1), and the ends of runs of dark
+frames, merged when closer than 0.5\,s: 120,179 candidates (18.5 per minute);
+92.5\,\% of the required boundaries have one within 2\,s. A candidate is
+positive if it is matched one to one with a required boundary within 2\,s (741
+positives, 0.6\,\%); candidates in unindexed parts, near their edges or near an
+already matched boundary are left out of training.
 
 \subsection{Candidate features}
-Each candidate has 50 features in nine groups (Table~\ref{tab:features})
-that compare windows before and after it at several time scales. The
-\emph{concept} prompts were written from the category names only. The
-\emph{judge} is a frozen vision-language model,
-Qwen3-VL-8B-Instruct~\cite{qwen3vl}: it sees the keyframes just before and
-after the candidate and up to 40 words of speech from the 15\,s on each
-side, with a three-sentence definition of a segment, and is asked ``Does a
-new segment start at this edit point? Answer Yes or No.'' The feature is the
-log-odds of ``Yes'' against ``No'' at the first answer token (one forward
-pass, 0.09\,s per candidate), with its margin over the best other candidate
-within 10\,s. The judge never sees a label.
+Each candidate has 50 features in nine groups (Table~\ref{tab:features}) that
+compare windows before and after it at several time scales. The \emph{concept}
+prompts are hand-written and fixed for all folds. The \emph{judge} is a frozen
+vision-language model, Qwen3-VL-8B-Instruct~\cite{qwen3vl}: it sees the
+keyframes just before and after the candidate and up to 40 words of speech from
+the 15\,s on each side, with a three-sentence definition of a segment, and is
+asked ``Does a new segment start at this edit point? Answer Yes or No.'' The
+feature is the log-odds of ``Yes'' against ``No'' at the first answer token
+(0.09\,s per candidate), with its margin over the best other candidate within
+10\,s. The judge never sees a label.
 
 \begin{table}[t]
   \centering
   \caption{Feature groups of the boundary classifier (50 features).
-  Change: cosine distance between the mean embeddings before and after the
-  candidate.}
+  Change: distance between the means before and after the candidate (cosine
+  for embeddings, total variation for histograms).}
   \label{tab:features}
   \footnotesize
   \begin{tabular}{@{}l r p{5.75cm}@{}}
@@ -192,13 +194,13 @@ within 10\,s. The judge never sees a label.
     Group & \# & Content \\
     \midrule
     cut & 6 & TransNetV2 and histogram peaks; dark frames before; contrast after \\
-    color & 3 & colour histogram change over 1, 5, 20\,s \\
+    colour & 3 & histogram change over 1, 5, 20\,s \\
     sem & 4 & SigLIP~2 change over 2, 5, 15, 60\,s \\
     concept & 21 & similarity with prompts of the 7 categories, 5\,s before and after, and its change \\
     audio & 6 & speech share before, after (3, 10\,s); silence gap; language change \\
     speaker & 2 & WavLM change over 30\,s and between adjacent chunks \\
     topic & 2 & E5 transcript change over 30, 90\,s (as TextTiling~\cite{hearst1997texttiling}) \\
-    caption & 4 & horizontal edge density (middle, lower third) after, and its change \\
+    caption & 4 & horizontal edge density (middle, lower third) after, and its signed change \\
     judge & 2 & Qwen3-VL log-odds; margin over neighbours within 10\,s \\
     \bottomrule
   \end{tabular}
@@ -208,20 +210,19 @@ within 10\,s. The judge never sees a label.
 A classifier scores each candidate; the boundaries are the peaks of the score
 above a threshold $\tau$, at least $g$ seconds apart. We compare four
 scikit-learn~\cite{pedregosa2011sklearn} classifiers on the same features:
-\textbf{LR}, logistic regression ($C=1$, median imputation,
-standardisation); \textbf{GB}, histogram gradient boosting (400 iterations,
-learning rate 0.05, 31 leaves, at least 40 samples per leaf);
-\textbf{GB-slow}, more regularised (800 iterations, learning rate 0.03, 15
-leaves, at least 100 samples per leaf), from a nested grid search on an
-earlier feature set; \textbf{GB-bag}, the mean of five GB-slow models with
-different seeds, each drawing half of the features at every split, to reduce the
-variance of a model trained on 741 positives. In each outer fold, a 4-fold
-cross-validation over the training videos gives out-of-fold scores, on which
-$\tau$ (60 quantiles) and $g \in \{1, 3, 10\}$\,s are chosen to maximise the
-F1 at 2\,s;
-the model is then refit on all training videos. This threshold handles the
-class imbalance; as an alternative, LR-bal and GB-bag-bal weight the classes
-by their inverse frequency.
+\textbf{LR}, logistic regression ($C=1$, median imputation, standardisation);
+\textbf{GB}, histogram gradient boosting (up to 400 iterations, learning rate
+0.05, 31 leaves, at least 40 samples per leaf); \textbf{GB-slow}, more
+regularised (up to 800 iterations, learning rate 0.03, 15 leaves, at least 100
+samples per leaf), from a nested search over four configurations on an earlier
+feature set; \textbf{GB-bag}, the mean of five GB-slow models with different
+seeds, each drawing half of the features at every split (a seed ensemble,
+without bootstrap of the rows). In each outer fold, a 4-fold cross-validation
+over the training videos gives out-of-fold scores, on which the operating
+point, $\tau$ (60 quantiles) and $g \in \{1, 3, 10\}$\,s, is chosen to maximise
+the F1 at 2\,s; the model is then refit on all training videos. This threshold
+handles the class imbalance; LR-bal and GB-bag-bal add class weights (inverse
+frequency) and keep the tuned threshold.
 
 \subsection{Baselines}
 The one or two parameters of each baseline are chosen on the training folds. \textbf{B0}
@@ -234,52 +235,47 @@ above.
 
 \subsection{Categories and descriptions}
 The two categories with two segments each are left out. Archivists give one
-content category to the whole tape in 88 of the 93 tapes with content, so
-our model C9 decides in two steps: per segment, cutaway or content (logistic
-regression on the segment and tape SigLIP~2 embeddings and tabular
-features); per tape, the content category (logistic regression with
-$C=0.01$, one row per training tape, on about 20 tape features and the mean
-SigLIP~2 and E5 embeddings of the tape). Both use balanced class weights.
+content category to the whole tape in 88 of the 93 tapes with content, so our
+model C9 decides in two steps: per segment, cutaway or content (logistic
+regression, $C=0.1$, on the segment and tape SigLIP~2 embeddings and tabular
+features); per tape, the content category (logistic regression with $C=0.01$,
+one row per training tape, on 16 tape features and the mean SigLIP~2 and E5
+embeddings of the tape). Both use balanced class weights.
 
-Archivist descriptions follow a template: what happens, the programme
-title, the producer, the year and, for interviews, the spoken language. Our
-method D6 lets Qwen3-VL read the on-screen text, then extract these fields
-from four keyframes, this text, the transcript, the predicted category and
-three descriptions of similar segments of the other folds; the code writes
-them into the template in English and French, with the language from
-Whisper when speech covers at least 30\,\% of the segment. As title,
-producer and year rarely change within a tape, a missing title or year is
-filled from the rest of the tape, and the producer is predicted per tape by
-a logistic regression on character n-grams of the on-screen text, the
-language shares and the mean SigLIP~2 embedding (out of fold). For
-predicted cutaways, whose descriptions are formulaic, the ``what happens''
-part is copied from the most similar segment of the other folds (mean
-SigLIP~2 embedding); the baseline D0 copies the whole description of that
-segment.
+Archivist descriptions follow a template: what happens, the programme title,
+the producer, the year and, for interviews, the spoken language. Our method D6
+lets Qwen3-VL read the on-screen text, then extract these fields from four
+keyframes, this text, the transcript, the predicted category and three
+descriptions of similar segments of the other folds; the code writes them into
+the template in English and French, with the language from Whisper when speech
+covers at least 30\,\% of the segment. As title, producer and year rarely
+change within a tape, a missing title is copied from the previous titled
+segment, a missing year is the year most often read on the tape, and the
+producer is predicted per tape by a logistic regression on character n-grams of
+the on-screen text, the language shares and the mean SigLIP~2 embedding (out of
+fold). For predicted cutaways, the ``what happens'' part is copied from the
+most similar segment of the other folds (mean SigLIP~2 embedding); the baseline
+D0 copies the whole description of that segment.
 
 % ---------------------------------------------------------------------------
 \section{Results}
 \label{sec:results}
-% Each subsection answers one criticism of the project 1 reviews (in the
-% comment). Sources of the numbers: users/rafoul/repro/results (baselines,
-% categories, end to end, descriptions), users/vallbona/out/results (model
-% comparison, class weighting, train vs validation), users/kabira/out/results
-% (nested selection, ablation, SigLIP 2 semantic metric).
+% Sources of the numbers (result folders on the cluster, see the README): the
+% reference run of slurm/reproduce.sbatch (baselines, categories, end to end,
+% descriptions), the model comparison, class weighting and train versus
+% validation runs, and the nested selection, ablation and SigLIP 2 semantic
+% metric runs.
 
 \subsection{Boundaries: baselines and models}
-% Project 1: "methods described but never compared empirically".
-Table~\ref{tab:boundaries} compares all methods under the same protocol. Cut
-detectors are weak: the best, B1, reaches an F1 of 0.216 at 2\,s because
-most cuts are not boundaries (precision 0.23); the uniform grid B0 gives the
-chance level (0.019). The SigLIP~2 change over 15\,s (B4) is the best
-baseline (0.259): a change of what is shown is a better cue than a change of
-shot. Learning on the candidates raises the F1 to 0.405 with LR and to 0.466
-with GB-bag, far above the 95\,\% bootstrap interval of B4 on the first
-split, [0.18, 0.34]; GB-bag is also the best at 1 and 5\,s. It finds about
-half of the boundaries (recall 0.49, for a ceiling of 0.925), and about half
-of its predictions are right (precision 0.45). Regularisation adds 0.012 (GB
-to GB-slow) and bagging 0.008 (GB-slow to GB-bag, better on 4 of the 5
-splits).
+Table~\ref{tab:boundaries} compares all methods on held-out videos. Cut
+detectors are weak: the best, B1, reaches an F1 of 0.216 at 2\,s, as most cuts
+are not boundaries (precision 0.235); the uniform grid B0 gives the chance
+level (0.019). The SigLIP~2 change over 15\,s (B4) is the best baseline
+(0.259). Learning on the candidates raises the F1 to 0.405 with LR and to 0.466
+with GB-bag (0.448 on the first split, above the 95\,\% bootstrap interval of
+B4 on that split, [0.18, 0.34]). Its recall is 0.49 (ceiling 0.925) and its
+precision 0.45. Regularisation adds 0.012 (GB to GB-slow) and the seed ensemble
+0.008 (GB-slow to GB-bag, better on 4 of the 5 splits).
 
 \begin{table}[t]
   \centering
@@ -306,98 +302,92 @@ splits).
     GB-slow & .367 & .458 (.005) & .495 & .429 & .493 \\
     GB-bag-bal & .346 & .429 (.016) & .467 & .378 & .497 \\
     \textbf{GB-bag (final)} & \textbf{.377} & \textbf{.466} (.012) & \textbf{.506} & .446 & .493 \\
-    Nested selection & .376 & .465 (.012) & .505 & & \\
+    Nested selection & .376 & .465 (.012) & .505 & .443 & .493 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \subsection{Fit and class imbalance}
-% Project 1: "no train vs validation comparison"; "class imbalance handled
-% only by the threshold".
-Figure~\ref{fig:trainval} compares the F1 on the training videos, in the
-inner cross-validation that sets the operating point, and on held-out videos.
-The boosting models overfit: GB reaches 0.776 on its training videos but
-0.446 on new ones. Regularisation narrows the gap from 0.33 (GB) to 0.27
-(GB-slow, GB-bag) and improves the test score. LR barely overfits (gap
-0.05) but underfits: its training F1 (0.455) is below the test F1 of every
-boosting model. The inner validation score is slightly pessimistic (0.440
-against 0.466 for GB-bag), as inner models see three quarters of the
-training videos. Class weighting, the usual alternative to threshold tuning,
-lowers the F1 (LR from 0.405 to 0.391, GB-bag from 0.466 to 0.429): it gains
-almost no recall (0.497 against 0.493) and loses precision (0.378 against
-0.446).
+Figure~\ref{fig:trainval} compares the F1 on the training videos, in the inner
+cross-validation that sets the operating point, and on held-out videos. The
+boosting models overfit: GB reaches 0.776 on its training videos but 0.446 on
+new ones. Regularisation narrows the gap from 0.33 (GB) to 0.27 (GB-slow,
+GB-bag) and improves the test score. LR barely overfits (gap 0.05) but
+underfits: its training F1 (0.455) is below the test F1 of GB-slow and GB-bag.
+Class weighting on top of the tuned threshold lowers the F1 (LR from 0.405 to
+0.391, GB-bag from 0.466 to 0.429): for GB-bag, it gains almost no recall
+(0.497 against 0.493) and loses precision (0.378 against 0.446).
 
 \begin{figure}[t]
   \centering
   \input{figures/fig_train_val}
   \caption{F1 at 2\,s on the training videos (train), in the inner
-  cross-validation that chooses the operating point (validation) and on the
-  held-out videos (test), mean over five splits.}
+  cross-validation (validation) and on held-out videos (test), mean over
+  five splits: the boosting models overfit, LR underfits. Validation is
+  below test, probably because the inner models are fit on fewer videos.}
   \label{fig:trainval}
 \end{figure}
 
 \subsection{Model selection inside the training folds}
 \label{sec:selection}
-% Project 1: "hyper-parameters tuned on a single split with an older pipeline".
-GB-slow was tuned on an earlier feature set and GB-bag chosen after looking
-at the five splits, which can make its score optimistic. We therefore repeat
-the whole choice inside each outer training set~\cite{varma2006bias}: an
-inner cross-validation picks the model among LR, GB, GB-slow, GB-bag and a
-deeper GB, with its operating point, and only this model is scored on the
-held-out videos. GB-bag is picked in 24 of the 25 outer folds, and the F1 of
-the procedure, 0.465, matches that of GB-bag fixed (0.466): the final choice
-is not an artefact of tuning on the test folds.
+GB-slow was tuned on an earlier feature set and GB-bag chosen after looking at
+the five splits, which can make its score optimistic. We therefore repeat the
+model choice inside each outer training set~\cite{varma2006bias}: an inner
+cross-validation picks the model among LR, GB, GB-slow, GB-bag and a deeper GB,
+with its operating point, and only this model is scored on the held-out videos.
+GB-bag is picked in 24 of the 25 outer folds, and the F1 of the procedure,
+0.465, matches that of GB-bag fixed (0.466): the model choice is not an
+artefact of tuning on the test folds.
 
 \subsection{Ablation}
-% Project 1: "complement cumulative ablations with leave-one-out ablations".
 Removing any feature group from the final model lowers its F1 on average
-(Figure~\ref{fig:ablation}). The SigLIP~2 change (sem) matters most
-($-0.038$, on all five splits), then speaker ($-0.023$) and concept
-($-0.021$). The judge adds 0.011 on every split; colour helps least
-($-0.005$, on 3 of the 5 splits).
+(Figure~\ref{fig:ablation}). The SigLIP~2 change (sem) matters most ($-0.038$),
+then speaker ($-0.023$) and concept ($-0.021$). The judge adds 0.011, with a
+gain on every split; colour helps least ($-0.005$, on 3 of the 5 splits).
 
 \begin{figure}[t]
   \centering
   \input{figures/fig_ablation}
   \caption{Change in F1 at 2\,s of the final model when one feature group is
-  removed (mean over five splits; bars: one standard deviation).}
+  removed (mean over five splits; bars: one standard deviation). Every
+  group helps on average.}
   \label{fig:ablation}
 \end{figure}
 
 \subsection{Categories and full pipeline}
-On the archivist segments (first split), the macro-F1 is 0.147 for the
-majority class, 0.346 for zero-shot SigLIP~2, 0.590 for a flat logistic
-regression and 0.649 for C9 (accuracy 0.837): one decision per tape keeps
-the rare categories, present on few tapes, from being overfitted. Per second
-of indexed time (Figure~\ref{fig:e2e}), one label per tape (E0) is already strong (accuracy 0.840, macro-F1 0.721), since most
-tapes have a single content category. Our full pipeline (E2) reaches 0.856
-and 0.762, with $P(\mathrm{E2} > \mathrm{E0}) = 1.00$ for both metrics in a
-paired bootstrap, and loses only 0.005 of accuracy against the archivists'
-own segments (E1). The final catalogue has 1,507 segments and passes all
-format checks of the lab's index.
+Per archivist segment (first split), the macro-F1 is 0.147 for the majority
+class, 0.346 for zero-shot SigLIP~2, 0.590 for a flat logistic regression and
+0.649 for C9 (accuracy 0.837): one decision per tape probably protects the rare
+categories, present on few tapes. Per second of indexed time
+(Figure~\ref{fig:e2e}), one label per tape (E0) is already strong (accuracy
+0.840, macro-F1 0.721). Our full pipeline (E2) reaches 0.856 and 0.762, with
+$P(\mathrm{E2} > \mathrm{E0}) = 1.00$ for both metrics in a paired bootstrap,
+and loses only 0.005 of accuracy against the archivists' own segments (E1). The
+final catalogue, written out of fold, has 1,507 segments and passes all format
+checks of the lab's index.
 
 \begin{figure}[t]
   \centering
   \input{figures/fig_end_to_end}
   \caption{Category accuracy and macro-F1 per second of indexed time, with
-  95\,\% bootstrap intervals over videos. E0: one category per tape. E1:
+  95\,\% bootstrap intervals over videos. E0: one label per tape. E1:
   archivist segments with our categories. E2: our full pipeline (predicted
-  segments and categories).}
+  segments and categories). E2 loses little against E1.}
   \label{fig:e2e}
 \end{figure}
 
 \subsection{Descriptions}
 chrF prefers the nearest neighbour D0 (Table~\ref{tab:descriptions}), which
-copies a complete description of another tape, but only 8\,\% of the titles
-it states are right. On the facts, D6 is much better: title 0.257 against
-0.087, spoken language 0.774 against 0.406, producer 0.634 against 0.493,
-with $P(\mathrm{D6} > \mathrm{D0}) \geq 0.99$ for all three in a paired
-bootstrap over videos. Free text from the same vision-language model (D2)
-finds few facts: the gain comes from the template and the fields fixed per
-tape. The semantic score ranks D6 first with E5 (0.369 against 0.299,
-$P = 0.98$) but D0 first with SigLIP~2 (0.195 against 0.134), so it cannot
-decide; the facts remain our main evidence. D6 keeps its advantages
-on the predicted segments of the catalogue.
+copies a complete description of another tape, but D0 finds only 9\,\% of the
+reference titles. On the facts, D6 is much better: title 0.257 against 0.087,
+spoken language 0.774 against 0.406, producer 0.634 against 0.493, with
+$P(\mathrm{D6} > \mathrm{D0}) \geq 0.99$ for all three in a paired bootstrap
+over videos. Free text from the same vision-language model (D2) finds fewer
+titles than D6 and almost no producer in the template's wording, which our
+metric requires. The semantic score ranks D6 first with E5 (0.369 against
+0.299, $P = 0.98$) but D0 first with SigLIP~2 (0.195 against 0.134), so it
+cannot decide; the facts remain our main evidence. D6 keeps its advantages on
+the predicted segments of the catalogue.
 
 \begin{table}[t]
   \centering
@@ -408,7 +398,7 @@ on the predicted segments of the catalogue.
   \setlength{\tabcolsep}{3.5pt}
   \begin{tabular}{@{}l c c c c c c@{}}
     \toprule
-    & & \multicolumn{3}{c}{Facts} & \multicolumn{2}{c}{Semantic} \\
+    & & \multicolumn{3}{c}{Facts (recall)} & \multicolumn{2}{c}{Semantic} \\
     \cmidrule(lr){3-5} \cmidrule(l){6-7}
     Method & chrF & Title & Lang. & Prod. & E5 & SigLIP\,2 \\
     \midrule
@@ -417,7 +407,7 @@ on the predicted segments of the catalogue.
     D2 free text & 26.9 & .178 & .372 & .009 & .281 & .073 \\
     D6 (ours) & 34.4 & \textbf{.257} & \textbf{.774} & \textbf{.634} & \textbf{.369} & .134 \\
     \midrule
-    \multicolumn{7}{@{}l}{\emph{Predicted segments (catalogue, 1,161 pairs)}} \\
+    \multicolumn{7}{@{}l}{\emph{Predicted segments (1,161 references, paired by midpoint)}} \\
     D0 nearest neighbour & \textbf{39.2} & .081 & .308 & .475 & .265 & \textbf{.193} \\
     D6 (ours) & 31.5 & \textbf{.203} & \textbf{.742} & \textbf{.661} & \textbf{.328} & .125 \\
     \bottomrule
@@ -427,81 +417,83 @@ on the predicted segments of the catalogue.
 % ---------------------------------------------------------------------------
 \section{Discussion and Limitations}
 \label{sec:discussion}
-% Sources: recall by boundary type in users/vallbona/out/results
-% (feature_sets_base_GB-bag+judge_seed*.csv, mean of 5 splits) and the log of
-% slurm/reproduce.sbatch (452 same-category boundaries); negative results in
-% outputs/logs (nic-GB-bag-*, nic-bagnov-*, nic-bagall-*: seeds 0 to 2;
-% nic-j2-*: seeds 0 to 4); C10 in users/rafoul/repro/results/categories.csv.
-\textbf{Where the model fails.} GB-bag finds 80\,\% of the boundaries
-between a cutaway and content but only 27\,\% of those between two segments
-of the same category (452 of the 801 required boundaries), such as the
-interviews of two people. Such changes are often heard rather than seen,
-which is why speaker ranks second in the ablation.
+% Sources: recall by boundary type in feature_sets_base_GB-bag+judge_seed*.csv
+% (mean of 5 splits) and the log of slurm/reproduce.sbatch (452 same-category
+% boundaries); negative results in the job logs of the trials (seeds 0 to 2;
+% second judge: seeds 0 to 4); C10 in categories.csv.
+\textbf{Where the model fails.} GB-bag finds 80\,\% of the boundaries between a
+cutaway and content but only 27\,\% of those between two content segments of
+the same category (452 of the 801 required boundaries), such as two consecutive
+interviews. Such changes are often heard rather than seen, consistent with
+speaker ranking second in the ablation.
 
-\textbf{What did not help.} Features of content novelty, faces and audio
-events lowered the F1 of GB-bag (0.449 without them, 0.423 with novelty,
-0.440 with all three; three splits), as did the position in the tape and
-shot lengths: with 741 positives, more features mostly add variance. A
-second judge with more context brought nothing (0.467 against 0.466), nor did a zero-shot tape category from Qwen3-VL in C9
-(macro-F1 0.650 against 0.649).
+\textbf{What did not help.} Features of content novelty, faces and audio events
+lowered the F1 of GB-bag without the judge (0.449 without them, 0.423 with
+novelty, 0.440 with all three; three splits): with 741 positives, we could not
+show a gain from more features. A second judge with more context brought
+nothing (0.466 in both cases), nor did a zero-shot tape category from Qwen3-VL
+in C9 (macro-F1 0.650 against 0.649).
 
-\textbf{Limits.} The five splits share the same 100 tapes, so their
-standard deviation underestimates the uncertainty on new tapes; the
-95\,\% bootstrap interval of one split is about $\pm 0.1$ wide. The labels
-come from one selective index accurate to about a second, and each
-description has one reference: chrF rewards formulaic text, the semantic
-score depends on the encoder, and the fact metrics only check the facts the
-archivist stated; the precision of the stated years is discussed under
-Ethical Risks.
+\textbf{Limits.} The five splits share the same 100 tapes, and we chose the
+feature groups on their test folds: their standard deviation underestimates the
+uncertainty on new tapes (the 95\,\% bootstrap interval of one split is about
+$\pm 0.1$) and the F1 may be optimistic. The labels come from one selective
+index accurate to about a second, and each description has one reference: chrF
+rewards formulaic text, the semantic score depends on the encoder, and the fact
+metrics only check the facts the archivist stated.
 
 % ---------------------------------------------------------------------------
 \section{Summary}
 \label{sec:summary}
-We turned 100 unindexed tapes into a catalogue in the archivists' format.
-Bagged gradient boosting with a zero-shot vision-language judge finds
-editorial boundaries with an F1 of 0.466 at 2\,s (0.259 for the best
-unsupervised baseline), with every choice made inside the training folds,
-and the categories and description facts beat strong baselines: archivists
-can correct a draft catalogue instead of indexing each tape from scratch.
+We learned to write a catalogue in the archivists' format and produced it out
+of fold for 100 tapes. A gradient boosting ensemble with a zero-shot judge
+finds boundaries with an F1 of 0.466 at 2\,s (0.448 on the first split, against
+0.259 for the best baseline), which a nested model selection confirms (0.465),
+and the categories and description facts beat their baselines: archivists get a
+draft to correct.
 
 % ---------------------------------------------------------------------------
-% Outside the 4-page limit from here.
+% Outside the 4-page limit from here: this section starts on page 5.
+\newpage
 \section*{Ethical Risks}
-% 200 to 400 words, graded. Situation 1 of the course guidelines: one risk,
-% who is affected, how serious, how we evaluated it, what we changed.
-% Numbers: title and year precision in users/rafoul/repro/results
-% (descriptions.csv: nn and vlm_hybrid; catalogue_descriptions.csv: vlm_hybrid).
+% 200 to 400 words, in two paragraphs. Situation 1 of the course guidelines:
+% one risk, who is affected, how serious, how we evaluated it, what we
+% changed. Numbers: title, year and producer precision in descriptions.csv
+% (nn and vlm_hybrid) and in catalogue_descriptions.csv.
 \textbf{Risk.} Our pipeline writes facts (programme title, producer, year,
 spoken language) into what is meant to become the catalogue of a public
-archive. Using the Digital Ethics Canvas~\cite{hardebolle2023canvas}, we
-identified wrong facts as the main risk. It affects the researchers,
-journalists and members of the public who will search and cite the archive,
-and indirectly the broadcasters and people who may be credited with the
-wrong programme. Errors in an archive catalogue last for decades and get
-copied; vision-language models are known to state plausible but unsupported
-content~\cite{rohrbach2018hallucination,ji2023hallucination}; and archivists
-who validate a machine draft under time pressure tend to trust it
-(automation bias~\cite{parasuraman2010complacency}). We judge the severity
-as moderate (no direct harm to people, but lasting damage to the reliability
-of the record) and the likelihood as high.
+archive. Among the risks we considered (broadcasters' rights, the privacy of
+the people filmed, the confidentiality of the archive), we focus on wrong
+facts, which our pipeline itself creates. This risk affects the researchers,
+journalists and members of the public who will search and cite the archive, and
+indirectly the broadcasters and people who may be credited with the wrong
+programme. Errors in an archive catalogue can last for decades and get copied;
+vision-language models are known to state plausible but unsupported
+content~\cite{rohrbach2018hallucination,ji2023hallucination}; and people who
+validate a machine draft under time pressure tend to trust it (automation
+bias~\cite{parasuraman2010complacency}). We judge the severity as moderate (no
+direct harm to people, but lasting damage to the reliability of the record) and
+the likelihood as high.
 
 \textbf{Evaluation.} We measured this risk with the precision of each stated
-fact. The nearest-neighbour baseline, which the surface metric chrF prefers,
-gives a correct title in only 8\,\% of the descriptions that state one, and a
-correct year in 43\,\%. Our final method reaches 27\,\% and 70\,\% on the
-archivist segments, and 22\,\% and 73\,\% on the predicted segments of the
-catalogue.
-
-\textbf{What we changed.} Facts come only from text read on screen, from
-the speech or from per-tape predictions, and the model is told never to
-invent a title, a producer or a year: a missing year stays empty rather than
-guessed. We chose our method over the nearest neighbour although chrF ranked
-it lower, and rejected a variant that raised chrF by borrowing text that
-describes another segment. We report the precision of each field and
-deliver the catalogue as a draft that an archivist must validate. One
-barrier remains: without a study with the archivists, we could not measure
-how much they would trust the draft; with only 27\,\% of the stated titles
-correct, every title must still be checked.
+fact (Table~\ref{tab:precision}): the share of the stated titles, years or
+producers that are the archivist's. The nearest-neighbour baseline, which the
+surface metric chrF prefers, gives a correct title in only 8\,\% of the
+descriptions that state one, and a correct year in 43\,\%. Our final method
+reaches 27\,\% and 70\,\% on the archivist segments, and 22\,\% and 73\,\% on
+the predicted segments of the catalogue. \textbf{What we changed.} The model is
+asked for the title, the producer and the year as written on screen and is told
+never to invent them; the language comes from the speech and the producer from
+a per-tape classifier. A missing title or year is filled only from the same
+tape, and a year read nowhere on the tape stays empty. We chose our method over
+the nearest neighbour although chrF ranked it lower, and we borrow the ``what
+happens'' text of another segment only for predicted cutaways, whose
+descriptions are formulaic, never for the other segments. We report the
+precision of the stated titles, years and producers and deliver the catalogue
+as a draft that an archivist must validate. One barrier remains: without a
+study with the archivists, we could not measure how much they would trust the
+draft; with only 22\,\% of the titles stated in the catalogue correct, every
+title must still be checked.
 
 \section*{Acknowledgements}
 We thank Alain Dufaux and Alain Vincent Chardonnens of the EPFL Cultural
@@ -515,43 +507,182 @@ the project, and SCITAS for the compute.
 
 \section{Use of AI Tools}
 \label{app:ai}
-We used Claude Code (Anthropic), an AI coding assistant, throughout the
-project, under the team's supervision.
+All three of us used Claude Code (Anthropic), an AI coding assistant,
+throughout the project, under our supervision.
 
-\textbf{What the assistant did.} It wrote most of the code of the repository
-(signal extraction, features, models, evaluation scripts and tests) and
-drafted this report.
+\textbf{What the assistant did.} It proposed most of the pipeline design and of
+the experiments (among them the zero-shot judge, the seed ensemble, the
+negative trials and the checks of Section~\ref{sec:results}), wrote most of the
+code of the repository (signal extraction, features, models, evaluation scripts
+and tests), submitted most of the cluster jobs from our accounts, prepared task
+descriptions with their tests and private reference runs to check the results
+of each task, reviewed the pull requests against these runs (some only after
+their author had merged them), read the result files on the cluster, made the
+figures, proposed the commit messages, and drafted and proofread this report,
+including a last check of its numbers and statements against the code and the
+result files.
 
-\textbf{What the team did.} We chose the project and the research
-directions, decided which experiments to keep, ran the reproduction,
-comparison, ablation and selection experiments from our own accounts,
-reviewed every pull request, typed every commit of the public repository
-ourselves, and read, corrected and take responsibility for the whole report.
+\textbf{What the team did.} We chose the project, discussed and approved the
+research directions, decided which experiments to keep, ran the model
+comparison, class weighting, reproduction, ablation and nested selection jobs
+from our own accounts, opened and merged every pull request, typed every commit
+of the public repository ourselves, and read and corrected the whole report,
+for which we take responsibility.
 
 \textbf{Data and the non-disclosure agreement.} All models that process the
 archive (TransNetV2, SigLIP~2, Silero VAD, Whisper, WavLM, E5, Qwen3-VL, and
 the audio-event and face models we tested) are open models run on the EPFL
-cluster. The assistant, a cloud service, worked on the code
-and on aggregate results, and never processed the videos, frames, audio or
-transcripts.
+cluster. The assistant, a cloud service, worked on the code and on aggregate
+results, and never processed the videos, frames, audio or transcripts.
 
-\textbf{How numbers were checked.} Every number in this report comes from a
-result file written by a committed script and re-read on the cluster; the
-whole pipeline was rerun from a second account with identical results (12 of
-12 files).
+\textbf{How numbers were checked.} Every score in this report was printed by a
+script of the repository, in a result file or a job log, or is a mean, a
+difference or a ratio of such values, and was re-read on the cluster (for the
+feature and second-judge trials of Section~\ref{sec:discussion}, by the version
+of 28 November, before the public repository existed). The archive statistics
+of Section~\ref{sec:data} were printed by \texttt{probe\_videos.py} and
+\texttt{audit\_labels.py}; the number of tapes with a single content category
+(Section~\ref{sec:method}) comes from a one-off count on the index. Every CPU
+stage from the candidate table to the scores of the catalogue, except the
+producer classifier and the composition of the descriptions, was rerun from a
+second account with identical results (12 of 12 result files); the signals, the
+judge scores and the descriptions, computed once, were read from the shared
+folder.
 
 \section{Contributions}
 \label{app:contrib}
-E.~Rafoul set up the cluster workspace and, with the assistant, developed
-the pipeline and the first results before the public repository existed; he
-wrote the release checks, the report figures and this report.
-P.~Vallbona compared the classifiers, measured training against validation
-scores, tested class weighting, pinned the library versions, formatted the
-code, reran the whole pipeline from his account and wrote the README.
-H.~A.~Kabira created the public repository, added the semantic metric for
-the descriptions and its check with a second encoder, and ran the
-leave-one-group-out ablation and the nested model selection. The first
-commit of the public repository (6 December) imports the code written
-before it was created.
+All three of us worked with the assistant, discussed the design and the
+results, ran experiments from our own cluster accounts, and read and corrected
+this report. E.~Rafoul set up the cluster workspace and developed the pipeline
+and the first results before the public repository existed, and added the
+release checks and the report figures. P.~Vallbona compared the classifiers,
+measured training against validation scores, tested class weighting, pinned the
+library versions, formatted the code, reran the reproduction job from his
+account and wrote the README (completed by E.~Rafoul). H.~A.~Kabira created the
+public repository, added the semantic metric for the descriptions and its check
+with a second encoder, and ran the leave-one-group-out ablation and the nested
+model selection. The first commit of the public repository (6 December) imports
+the code written before it was created.
+
+\section{Software and Pretrained Models}
+\label{app:software}
+The code is available at
+\url{https://github.com/kabirarshafidz/claude_nicollier_433}. It is written in
+Python~3.11 with NumPy~\cite{harris2020numpy},
+pandas~\cite{mckinney2010pandas}, SciPy~\cite{virtanen2020scipy},
+scikit-learn~\cite{pedregosa2011sklearn}, PyTorch~\cite{paszke2019pytorch},
+Hugging Face Transformers~\cite{wolf2020transformers},
+faster-whisper~\cite{fasterwhisper} (for its Silero VAD), PyAV~\cite{pyav}
+(video decoding) and sacreBLEU~\cite{post2018sacrebleu} (chrF); TransNetV2 runs
+through the transnetv2-pytorch port. All package versions are pinned in
+\texttt{requirements.txt} and \texttt{requirements-gpu.txt} (that of
+facenet-pytorch, used only for the face trials, in the header of the latter),
+and the README lists the identifiers of the pretrained models. Besides the
+models of Section~\ref{sec:method}, we tested models for two feature groups
+that the final pipeline does not use: AST~\cite{gong2021ast}, fine-tuned on
+AudioSet~\cite{gemmeke2017audioset}, for audio events and, for faces,
+MTCNN~\cite{zhang2016mtcnn} with a FaceNet network~\cite{schroff2015facenet}
+trained on VGGFace2~\cite{cao2018vggface2}, both from
+facenet-pytorch~\cite{facenetpytorch}.
+
+\section{Implementation Details}
+\label{app:details}
+\textbf{Signals.} Frames are resized to $96 \times 54$ pixels; the HSV
+histogram has $8 \times 4 \times 4$ bins and is compared by total variation
+distance; a visual cut of Figure~\ref{fig:alignment} is a peak of at least
+0.15. A frame is dark when its mean luma is below 24 (of 255), and a dark run
+lasts at least 0.1\,s.
+
+\textbf{Boundary classifiers} (scikit-learn 1.9.1). All gradient boosting
+models use an L2 penalty of 1. Their numbers of iterations are maxima: above
+10,000 training samples, scikit-learn stops early by default, when the loss on
+a random 10\,\% of the training candidates has not improved for 10 iterations.
+GB and GB-slow use seed 0, the five models of GB-bag seeds 0 to 4. The deeper
+GB of Section~\ref{sec:selection} has up to 600 iterations, learning rate 0.05,
+63 leaves and at least 20 samples per leaf. The thresholds $\tau$ are 60
+quantiles, at evenly spaced levels from 0.5 to 0.9995, of the out-of-fold
+scores of the training videos; peaks are picked greedily by decreasing score.
+Folds: rank modulo 5 in a permutation of the sorted video identifiers (NumPy
+\texttt{default\_rng}, seed of the split); the four inner folds of fold $k$ use
+seed $k+1$. Standard deviations over the five splits use $n-1$.
+
+\textbf{Baselines.} Grids: $T \in \{10, 30, 60, 120, 300, 600\}$\,s for B0;
+thresholds from 0.10 to 0.90 in steps of 0.05, then 0.95, 0.97 and 0.99, for
+B1; dark level in $\{16, 24, 32\}$ and minimal run length in $\{0.1, 0.3,
+1\}$\,s for B2; thresholds in $\{0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99\}$ and the
+same run lengths (dark level 24) for B1+B2. These four baselines are tuned
+separately for each tolerance, which favours them at 1 and 5\,s; the other
+methods are tuned at 2\,s only.
+
+\textbf{Choices made outside the training folds.} The hyper-parameters of the
+classifiers are fixed; those of GB-slow come from a nested search over four
+configurations on the first split, with an earlier feature set. The feature
+groups of Table~\ref{tab:features}, GB-bag, the category model C9 and the
+description method D6 were chosen by comparing variants on the cross-validation
+splits; only the choice of the boundary model is repeated inside the training
+folds (Section~\ref{sec:selection}). The judge was first tested against the
+labels of one fold (a pilot). The 20 concept prompts and the judge's definition
+of a segment were written by hand, knowing what the categories of the index
+contain.
+
+\textbf{Categories.} Both logistic regressions use standardised features and
+balanced class weights; the segment step uses $C = 0.1$, and missing tabular
+features are set to 0. A training tape is labelled with its content category of
+largest total duration. The 16 tape features: log duration, speech share,
+shares of the four languages, zero-shot similarities with the seven categories,
+three speaker statistics. The flat logistic regression of
+Section~\ref{sec:results} uses the SigLIP~2 embedding and the tabular features
+of the segment. The numbers in the names C9, D0, D2 and D6 are those of the
+variants in our scripts.
+
+\textbf{Descriptions.} Qwen3-VL decodes greedily. On-screen text is read on
+three keyframes of the first 20\,s of a segment. The field prompt also holds
+the text read on the last earlier segment of the tape that is predicted as a
+cutaway and shows text (the title card) and at most 120 words of transcript. A
+missing title is copied from the last earlier segment of the tape that has one.
+A missing year is the year most often read on the tape, and stays empty when
+none is read. The producer is the one predicted for the tape or, when the
+classifier abstains, the one extracted for the segment, else that of the
+segment that gave the title, else the one extracted most often on the tape. The
+producer classifier uses the TF-IDF of character 2- to 4-grams, $C = 10$ and
+balanced class weights; producers of fewer than two training tapes form one
+class that is never written, and a predicted producer is spelled as most often
+in the whole index. The copied ``what happens'' part is the text before the
+quoted title, without language and year. D2 asks Qwen3-VL for one sentence from
+the same inputs. On the archivist segments, the category given to D6 is an
+out-of-fold prediction of the category model as it was when the descriptions
+were generated (27 November); a rerun would read the predictions of the variant
+with the best macro-F1, C9 with the Qwen3-VL tape category (0.650 against 0.649
+for C9), and could give slightly different descriptions. For the catalogue,
+each archivist segment is compared with the predicted segment that contains its
+midpoint.
+
+\textbf{Fact metrics.} A title is a quoted string, a producer the name that
+follows ``prod.'' and a year a four-digit number; texts are compared in lower
+case, without punctuation. Recall (Table~\ref{tab:descriptions}): among the
+references that state a fact, the share whose generated description states the
+same one. Precision (Table~\ref{tab:precision}): among the generated
+descriptions that state a fact, the share where it is the one of the reference.
+
+\begin{table}[t]
+  \centering
+  \caption{Precision of the stated facts (English descriptions).}
+  \label{tab:precision}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l l c c c@{}}
+    \toprule
+    Segments & Method & Title & Year & Producer \\
+    \midrule
+    Archivist & D0 nearest neighbour & .083 & .433 & .462 \\
+     & D6 (ours) & .267 & .701 & .571 \\
+    Predicted (catalogue) & D0 nearest neighbour & .077 & .419 & .450 \\
+     & D6 (ours) & .223 & .733 & .581 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Bootstrap.} Videos are resampled 2,000 times for the boundaries and 500
+times otherwise (seed 0, percentiles).
 
 \end{document}
