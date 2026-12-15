@@ -318,8 +318,7 @@ Notes:
 
 ## Use of AI
 
-Claude Code (Anthropic) wrote most of the code of this repository under the team's supervision. The details are in
-the appendix of the report.
+The use of AI tools is described in Appendix A of the report.
 
 ## Authors and acknowledgements
 
