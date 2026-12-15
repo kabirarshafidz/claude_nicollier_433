@@ -1,4 +1,4 @@
-"""Hierarchical category model (C8 / C9 in scripts/train_categories.py).
+"""Hierarchical category model (C8 to C10 in scripts/train_categories.py).
 
 The archivists use one content category per tape in 88 of the 93 tapes that
 have content segments, and the rare categories occur on only a handful of
@@ -8,9 +8,9 @@ of a rare category, so the decision is split in two:
 1. per segment: cutaway ("Plan de coupe") or content, logistic regression on
    the segment and tape SigLIP embeddings and the tabular features (C5);
 2. per tape: the content category, logistic regression with one row per
-   training tape on ~20 tape-level features, optionally with the tape's mean
+   training tape on 16 tape-level features, optionally with the tape's mean
    SigLIP and speech (E5) embeddings and a stronger regularization (C9),
-   optionally with the zero-shot Qwen3-VL tape category probabilities (C10).
+   optionally with the 4 zero-shot Qwen3-VL tape category probabilities (C10).
 """
 
 from __future__ import annotations

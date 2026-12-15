@@ -45,7 +45,7 @@ from nicollier.segments import segment_text_embeddings, video_segment_features  
 # in every ablation round); the novelty, face and audio-event groups lowered
 # the mean F1 over repeated CV splits (scripts/compare_feature_sets.py). The
 # zero-shot judge group (scripts/judge_boundaries.py) raised it on each of 5
-# splits (GB-bag: 0.456 -> 0.466); the second judge (judge2) added nothing (0.467).
+# splits (GB-bag: 0.456 -> 0.466); the second judge (judge2) added nothing (0.466).
 FINAL_DROP_GROUPS = ("temp", "novelty", "face", "aevent", "judge2")
 # GB-slow was chosen by the nested tuning (scripts/tune_boundaries.py); the
 # bagged GB-slow beat it on each of 5 repeated CV splits (mean F1@2s 0.456 vs 0.441).
@@ -206,7 +206,7 @@ def main() -> None:
     catalogue.to_excel(args.out / "catalogue" / "catalogue_predicted.xlsx", index=False)
     print(f"catalogue: {len(catalogue)} rows written")
 
-    # 6. final models trained on every video, for new tapes
+    # 6. final models trained on every video, saved for new tapes (no script of this repository loads them)
     fit = table["label"].to_numpy() >= 0
     boundary_model = make_model(args.kind).fit(table.loc[fit, final_cols], table.loc[fit, "label"])
     cat_model = HierarchicalCategoryModel(tape_embeddings=True).fit(

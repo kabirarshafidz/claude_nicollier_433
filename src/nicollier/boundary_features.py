@@ -6,12 +6,12 @@ therefore (1) generate generous candidates from the shot detectors and
 (2) describe each candidate with features at several time scales, so that a
 classifier can tell an editorial boundary from an ordinary change of shot.
 
-Feature groups (used for ablations):
+Feature groups (prefix of the feature columns, see ``feature_groups``; used for ablations):
     cut       strength of the local visual transition
     color     color histogram change over 1, 5 and 20 s
-    semantic  SigLIP 2 embedding change over 2, 5, 15 and 60 s
+    sem       SigLIP 2 embedding change over 2, 5, 15 and 60 s
     audio     speech around the candidate, silence gap, language change
-    temporal  neighbouring shot lengths, density of cuts, position
+    temp      neighbouring shot lengths, density of cuts, position
     concept   zero-shot similarity of the 5 s before / after with text
               prompts describing each category (title card, press
               conference, astronauts in orbit...), and its change

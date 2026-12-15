@@ -1,7 +1,9 @@
 """Checks to run before submitting the repository.
 
-Project 1 lost its whole code grade because the repository was private. This
-script checks, on the commit to submit:
+A private repository cannot be graded. Checks 1 to 3 read the files tracked
+in the current checkout (`git ls-files` and their sizes on disk), whatever
+--commit is: run the script with the commit to submit checked out. Only check 4
+uses --commit (default: the current commit, `git rev-parse HEAD`). Checks:
   1. no archive data is tracked: no file with a data extension (as in
      .gitignore: videos, audio, tables, arrays, pickles, images) and nothing in
      a folder data/, outputs/, results/, frames/, keyframes/ or tasks/; images
@@ -10,7 +12,8 @@ script checks, on the commit to submit:
   3. README.md and requirements.txt are tracked;
   4. without any credentials, https://github.com/<repo> and
      https://github.com/<repo>/tree/<commit> answer HTTP 200 (GitHub answers
-     404 for a private repository or a commit that was not pushed).
+     404 for a private repository or a commit that was not pushed); skipped
+     with --offline.
 Prints one line per check and exits with code 1 if a check fails. Reads file
 names and sizes only, never file contents.
 

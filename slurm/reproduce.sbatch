@@ -9,11 +9,14 @@
 #SBATCH --mem=96G
 #SBATCH --time=03:00:00
 #SBATCH --output=/work/cs-433/nicollier_433/users/%u/logs/%x-%j.out
-# Reproduce every CPU stage of the pipeline from the shared signals (frames,
-# TransNet V2, SigLIP 2, Whisper, judge, ... computed on Kuma), in a private
-# folder $W/repro, then compare the result tables with a reference folder.
-# The GPU stages (signal extraction, zero-shot judge, descriptions) are not rerun:
-# their outputs are read from the shared outputs/ through symbolic links.
+# Reproduce the CPU stages of the pipeline, from the candidate table to the
+# scores of the catalogue, from the shared signals (frames, TransNetV2,
+# SigLIP 2, Whisper, judge, ... computed once), in a private folder $W/repro,
+# then compare the result tables with a reference folder.
+# Not rerun: the GPU stages (signal extraction, zero-shot judge, descriptions)
+# and the producer classifier and the composition of the descriptions
+# (predict_producer.py, compose_descriptions.py); their outputs are read from
+# the shared outputs/ through symbolic links.
 # Usage, from your code copy on Jed:
 #   sbatch slurm/reproduce.sbatch [reference results folder]
 # (default reference: Elias's reproduction, users/rafoul/repro/results;

@@ -1,8 +1,9 @@
 """Pilot of the zero-shot boundary judge, before scoring all candidates.
 
-``select``: out-of-fold scores of the final boundary classifier (GB-slow, base
-features, 5 folds by video); in the videos of one fold, keep the candidates
-whose score is in the top ``--top`` fraction (where the decisions are made).
+``select``: out-of-fold scores of GB-slow, the boundary classifier at the time of the
+pilot (the final one is GB-bag), on the base features (5 folds by video, CV seed 0);
+in the videos of one fold (``--fold``, default 1), keep the candidates whose score is
+in the top ``--top`` fraction (default 0.15, where the decisions are made).
 Writes the row indices and the out-of-fold scores to ``<out>/boundary_judge_pilot/``.
 
 ``analyze``: on those candidates, does the judge add information to the

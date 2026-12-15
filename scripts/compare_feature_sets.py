@@ -1,14 +1,36 @@
-"""Forward comparison of the feature groups added for same-category
-boundaries, with repeated cross-validation to reduce the variance of the
-estimate (the 95 % bootstrap interval of one CV run is about +-0.09).
+"""Boundary classifier on chosen feature groups, evaluated on one 5-fold split of the videos.
 
-Each feature set is evaluated with the final classifier (GB-slow, no
-temporal features) on 3 different 5-fold splits of the videos (seeds 0, 1,
-2); we report the mean and the spread of F1 at 2 s over the splits.
+This script evaluates the final boundary model (GB-bag on the base groups + the zero-shot judge) and
+the comparisons made with it. Every feature set is evaluated with the nested protocol of
+`train_boundaries.run_method` (outer 5-fold CV by video on the split of ``--seed``; threshold and
+minimum gap chosen by an inner 4-fold CV on the training videos), with the classifier ``--kind``
+(a kind of `train_boundaries.make_model`, default GB-slow). One split gives a noisy estimate: the
+experiments run it for several seeds and report the mean over the seeds.
 
-Usage:
+Modes (``--mode``):
+  base     one feature set: the base groups (BASE: cut, color, sem, concept, audio, speaker, topic,
+           caption) plus the groups given in ``--extra``;
+  drop     that set, then that set without each of its groups in turn (leave-one-group-out ablation);
+  forward  (default) the base groups, then + novelty, + novelty + face, + novelty + face + aevent
+           (only the steps whose groups are in the candidate table); ``--extra`` only changes the
+           file name in this mode.
+``--gaps`` replaces the candidate minimum gaps of the operating-point search (train_boundaries.GAPS).
+
+Writes one row per feature set (number of features, F1 at 1, 2 and 5 s, precision and recall at
+2 s, recall at 2 s of the "same content category" and "cutaway <-> other" boundaries) to
+  <out>/results/feature_sets_base_<kind>[+<extra>...]_seed<seed>.csv   (--mode base)
+  <out>/results/feature_sets_drop[_<kind>+<extra>...]_seed<seed>.csv   (--mode drop)
+  <out>/results/feature_sets[_<kind>+<extra>...]_seed<seed>.csv        (--mode forward)
+where the part in brackets is present when ``--extra`` is given; with ``--gaps``,
+`_gaps<g1>-<g2>...` is added before `_seed`.
+
+Usage (the final model, as in slurm/reproduce.sbatch, step 3, which runs it for --seed 0 to 4):
     python scripts/compare_feature_sets.py --labels data/Indexation_selection.csv \
-        --meta outputs/video_meta.csv --out outputs [--seed 0]
+        --meta outputs/video_meta.csv --out outputs --mode base --kind GB-bag --extra judge --seed 0
+Other calls: slurm/model_comparison.sbatch and slurm/class_weighting.sbatch (--mode base --extra judge;
+kinds LR, GB, GB-slow, GB-bag and LR-bal, GB-bag-bal), slurm/ablation.sbatch (--mode drop).
+All options: [--mode forward|base|drop] [--kind <kind>] [--extra <group> ...] [--seed <s>]
+[--gaps <seconds> ...].
 Prints and saves aggregate numbers only.
 """
 
